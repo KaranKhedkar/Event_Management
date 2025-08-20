@@ -15,7 +15,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: './',   // 👈 makes asset paths relative
+  base: './',   
   plugins: [
     tailwindcss(),
     react(),

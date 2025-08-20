@@ -58,10 +58,8 @@ const UserManagement = () => {
     activeToday: 0,
   });
 
-  // ✅ Check if current user is admin
   const isAdmin = currentProfile?.role === "admin";
 
-  // Check if user is admin
   useEffect(() => {
     if (!isAdmin) {
       setError("Access denied. Admin privileges required.");
@@ -73,8 +71,6 @@ const UserManagement = () => {
     try {
       setLoading(true);
       setError(null);
-
-      console.log("🔄 Fetching users from Supabase...");
 
       const { data, error } = await supabase
         .from("profiles")
@@ -89,53 +85,44 @@ const UserManagement = () => {
           created_at
         `
         )
-        .neq("role", "admin") // ✅ Exclude admin accounts
+        .neq("role", "admin")
         .order(sortBy, { ascending: sortOrder === "asc" });
 
       if (error) {
-        console.error("❌ Error fetching users:", error);
         throw error;
       }
 
-      console.log("✅ Users fetched successfully:", data.length);
-
-      // ✅ Simple user data (no auth API calls)
       const enrichedUsers = data.map((profile) => ({
         ...profile,
-        last_sign_in_at: null, // Can't access without admin API
-        email_confirmed_at: profile.created_at, // Assume confirmed if profile exists
-        status: "active", // Default status
+        last_sign_in_at: null,
+        email_confirmed_at: profile.created_at,
+        status: "active",
       }));
 
       setUsers(enrichedUsers);
 
-      // ✅ Calculate stats (excluding admins)
       setStats({
         total: enrichedUsers.length,
         students: enrichedUsers.filter((u) => u.role === "student").length,
         organizers: enrichedUsers.filter((u) => u.role === "organizer").length,
-        activeToday: 0, // Can't calculate without last_sign_in_at
+        activeToday: 0,
       });
     } catch (error) {
-      console.error("❌ Error in fetchUsers:", error);
       setError(error.message || "Failed to fetch users");
     } finally {
       setLoading(false);
     }
   };
 
-  // Initial load
   useEffect(() => {
     if (isAdmin) {
       fetchUsers();
     }
   }, [isAdmin, sortBy, sortOrder]);
 
-  // ✅ Filter and search logic (admins already excluded from users array)
   useEffect(() => {
-    let filtered = users;
+    let filtered = [...users];
 
-    // Search filter
     if (searchQuery) {
       filtered = filtered.filter(
         (user) =>
@@ -145,12 +132,10 @@ const UserManagement = () => {
       );
     }
 
-    // Role filter
     if (selectedRole !== "all") {
       filtered = filtered.filter((user) => user.role === selectedRole);
     }
 
-    // Sort
     filtered.sort((a, b) => {
       let aValue = a[sortBy];
       let bValue = b[sortBy];
@@ -173,7 +158,6 @@ const UserManagement = () => {
   const handleDeleteUser = async (userId) => {
     try {
       setActionLoading(true);
-      console.log("🔄 Deleting user:", userId);
 
       const userToDelete = users.find((u) => u.id === userId);
 
@@ -184,7 +168,6 @@ const UserManagement = () => {
           .eq("organizer_id", userId);
 
         if (eventsError) {
-          console.error("❌ Error checking events:", eventsError);
           throw new Error("Failed to check user events");
         }
 
@@ -198,36 +181,27 @@ const UserManagement = () => {
         }
       }
 
-      const { error } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", userId);
+      const { error } = await supabase.from("profiles").delete().eq("id", userId);
 
       if (error) {
-        console.error("❌ Error deleting user:", error);
         throw error;
       }
 
-      console.log("✅ User and associated events deleted successfully");
-
       setUsers((prev) => prev.filter((user) => user.id !== userId));
 
-      s;
       const deletedUser = users.find((u) => u.id === userId);
       if (deletedUser) {
         setStats((prev) => ({
           ...prev,
           total: prev.total - 1,
           students: prev.students - (deletedUser.role === "student" ? 1 : 0),
-          organizers:
-            prev.organizers - (deletedUser.role === "organizer" ? 1 : 0),
+          organizers: prev.organizers - (deletedUser.role === "organizer" ? 1 : 0),
         }));
       }
 
       setShowDeleteModal(false);
       setUserToDelete(null);
     } catch (error) {
-      console.error("❌ Error in handleDeleteUser:", error);
       setError(`Failed to delete user: ${error.message}`);
     } finally {
       setActionLoading(false);
@@ -237,7 +211,6 @@ const UserManagement = () => {
   const handleRoleChange = async (userId, newRole) => {
     try {
       setActionLoading(true);
-      console.log("🔄 Updating user role:", userId, "to", newRole);
 
       const { error } = await supabase
         .from("profiles")
@@ -245,17 +218,11 @@ const UserManagement = () => {
         .eq("id", userId);
 
       if (error) {
-        console.error("❌ Error updating user role:", error);
         throw error;
       }
 
-      console.log("✅ User role updated successfully");
-
-      // Update local state
       setUsers((prev) =>
-        prev.map((user) =>
-          user.id === userId ? { ...user, role: newRole } : user
-        )
+        prev.map((user) => (user.id === userId ? { ...user, role: newRole } : user))
       );
 
       const oldUser = users.find((u) => u.id === userId);
@@ -277,7 +244,6 @@ const UserManagement = () => {
       setUserToEdit(null);
       setNewRole("");
     } catch (error) {
-      console.error("❌ Error in handleRoleChange:", error);
       setError(error.message || "Failed to update user role");
     } finally {
       setActionLoading(false);
@@ -289,32 +255,27 @@ const UserManagement = () => {
 
     try {
       setActionLoading(true);
-      console.log(`🔄 Bulk ${action} for users:`, selectedUsers);
 
       if (action === "delete") {
-        const { error } = await supabase
-          .from("profiles")
-          .delete()
-          .in("id", selectedUsers);
+        const { error } = await supabase.from("profiles").delete().in("id", selectedUsers);
 
         if (error) {
-          console.error("❌ Bulk delete failed:", error);
           setError("Failed to delete selected users");
         } else {
-          setUsers((prev) =>
-            prev.filter((user) => !selectedUsers.includes(user.id))
-          );
+          setUsers((prev) => prev.filter((user) => !selectedUsers.includes(user.id)));
           setStats((prev) => ({
             ...prev,
             total: prev.total - selectedUsers.length,
           }));
-          console.log("✅ Bulk delete completed");
         }
+      }
+
+      if (action === "export") {
+        handleExportUsers();
       }
 
       setSelectedUsers([]);
     } catch (error) {
-      console.error("❌ Error in handleBulkAction:", error);
       setError(error.message || `Failed to ${action} users`);
     } finally {
       setActionLoading(false);
@@ -324,9 +285,7 @@ const UserManagement = () => {
   const handleExportUsers = () => {
     try {
       const csvContent = [
-        ["Name", "Email", "Role", "Department", "Phone", "Created At"].join(
-          ","
-        ),
+        ["Name", "Email", "Role", "Department", "Phone", "Created At"].join(","),
         ...filteredUsers.map((user) =>
           [
             `"${user.full_name || ""}"`,
@@ -350,10 +309,7 @@ const UserManagement = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-
-      console.log("✅ Users exported successfully");
     } catch (error) {
-      console.error("❌ Error exporting users:", error);
       setError("Failed to export users");
     }
   };
@@ -408,17 +364,14 @@ const UserManagement = () => {
     );
   }
 
-  // Show error if not admin or other errors
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center max-w-md">
+        <div className="text-center max-w-md px-4">
           <div className="p-4 bg-red-100 rounded-2xl mb-4 mx-auto w-fit">
             <AlertTriangle className="h-12 w-12 text-red-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Access Error
-          </h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Access Error</h2>
           <p className="text-gray-600 mb-6">{error}</p>
           <button
             onClick={() => window.history.back()}
@@ -433,45 +386,43 @@ const UserManagement = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="bg-white shadow-lg border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="bg-white shadow-lg border-b border-gray-200 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <Link
               to="/dashboard"
-              className="inline-flex items-center text-indigo-600 hover:text-indigo-800 font-medium transition-colors duration-200 bg-indigo-50 hover:bg-indigo-100 px-4 py-2 rounded-lg border border-indigo-200 hover:border-indigo-300"
+              className="inline-flex items-center text-indigo-600 hover:text-indigo-800 font-medium transition-colors duration-200 bg-indigo-50 hover:bg-indigo-100 px-3 sm:px-4 py-2 rounded-lg border border-indigo-200 hover:border-indigo-300 w-fit"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Dashboard
             </Link>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 flex items-center">
-                <div className="p-3 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl mr-4">
-                  <Users className="h-8 w-8 text-white" />
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center">
+                <div className="p-2.5 sm:p-3 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl mr-3 sm:mr-4">
+                  <Users className="h-7 w-7 sm:h-8 sm:w-8 text-white" />
                 </div>
-                User Management
+                <span className="truncate">User Management</span>
               </h1>
-              <p className="text-gray-600 mt-2">
+              <p className="text-gray-600 mt-1 sm:mt-2 text-sm sm:text-base">
                 Manage user accounts, roles, and permissions
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleExportUsers}
-                className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-indigo-600 hover:to-purple-700 transition-all duration-300 flex items-center shadow-lg"
+                className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-semibold hover:from-indigo-600 hover:to-purple-700 transition-all duration-300 flex items-center shadow-lg text-sm sm:text-base"
                 disabled={actionLoading || filteredUsers.length === 0}
               >
                 <Download className="h-4 w-4 mr-2" />
-                Export Data
+                Export
               </button>
               <button
                 onClick={fetchUsers}
-                className="bg-white border border-gray-300 text-gray-700 px-6 py-3 rounded-xl font-semibold hover:bg-gray-50 transition-all duration-300 flex items-center"
+                className="bg-white border border-gray-300 text-gray-700 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-semibold hover:bg-gray-50 transition-all duration-300 flex items-center text-sm sm:text-base"
                 disabled={loading}
               >
-                <RefreshCw
-                  className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
-                />
+                <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
                 Refresh
               </button>
             </div>
@@ -479,16 +430,13 @@ const UserManagement = () => {
         </div>
       </div>
 
-      {/* ✅ Stats Cards (removed admin count) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-lg border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Users</p>
-                <p className="text-3xl font-bold text-gray-900">
-                  {stats.total}
-                </p>
+                <p className="text-2xl sm:text-3xl font-bold text-gray-900">{stats.total}</p>
               </div>
               <div className="p-3 bg-gradient-to-r from-indigo-500 to-indigo-700 rounded-xl">
                 <Users className="h-6 w-6 text-white" />
@@ -496,13 +444,11 @@ const UserManagement = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-lg border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Students</p>
-                <p className="text-3xl font-bold text-black">
-                  {stats.students}
-                </p>
+                <p className="text-2xl sm:text-3xl font-bold text-black">{stats.students}</p>
               </div>
               <div className="p-3 bg-gradient-to-r from-indigo-500 to-indigo-700 rounded-xl">
                 <GraduationCap className="h-6 w-6 text-white" />
@@ -510,13 +456,11 @@ const UserManagement = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-lg border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Organizers</p>
-                <p className="text-3xl font-bold text-black">
-                  {stats.organizers}
-                </p>
+                <p className="text-2xl sm:text-3xl font-bold text-black">{stats.organizers}</p>
               </div>
               <div className="p-3 bg-gradient-to-r from-indigo-500 to-indigo-700 rounded-xl">
                 <Settings className="h-6 w-6 text-white" />
@@ -525,28 +469,27 @@ const UserManagement = () => {
           </div>
         </div>
 
-        {/* Filters and Search */}
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
-          <div className="flex flex-col lg:flex-row gap-4 items-center justify-between mb-6">
-            <div className="flex-1 max-w-md">
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-4 sm:p-6 mb-6 sm:mb-8">
+          <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between mb-4 sm:mb-6">
+            <div className="flex-1 max-w-full lg:max-w-md">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
                   type="text"
                   placeholder="Search users by name, email, or department..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2.5 sm:py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm sm:text-base"
+                  inputMode="search"
                 />
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* ✅ Updated role filter (removed admin option) */}
+            <div className="flex items-center gap-2 sm:gap-3">
               <select
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value)}
-                className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm sm:text-base"
               >
                 <option value="all">All Roles</option>
                 <option value="student">Students</option>
@@ -555,7 +498,7 @@ const UserManagement = () => {
 
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className={`px-4 py-3 border rounded-xl transition-all duration-300 flex items-center ${
+                className={`px-3 sm:px-4 py-2.5 sm:py-3 border rounded-xl transition-all duration-300 flex items-center text-sm sm:text-base ${
                   showFilters
                     ? "border-indigo-500 bg-indigo-50 text-indigo-700"
                     : "border-gray-200 hover:border-gray-300"
@@ -568,7 +511,7 @@ const UserManagement = () => {
           </div>
 
           {showFilters && (
-            <div className="border-t border-gray-200 pt-6">
+            <div className="border-t border-gray-200 pt-4 sm:pt-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -614,18 +557,16 @@ const UserManagement = () => {
           )}
         </div>
 
-        {/* Bulk Actions */}
         {selectedUsers.length > 0 && (
-          <div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl p-4 mb-6 shadow-lg">
-            <div className="flex items-center justify-between text-white">
-              <span className="font-semibold">
-                {selectedUsers.length} user
-                {selectedUsers.length !== 1 ? "s" : ""} selected
+          <div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl p-3 sm:p-4 mb-6 sm:mb-6 shadow-lg mx-[-1rem] sm:mx-0">
+            <div className="max-w-7xl mx-auto px-2 sm:px-0 flex items-center justify-between text-white">
+              <span className="font-semibold text-sm sm:text-base">
+                {selectedUsers.length} user{selectedUsers.length !== 1 ? "s" : ""} selected
               </span>
               <div className="flex gap-2">
                 <button
                   onClick={() => handleBulkAction("delete")}
-                  className="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition-colors flex items-center text-sm"
+                  className="bg-white/20 hover:bg-white/30 px-3 sm:px-4 py-2 rounded-lg transition-colors flex items-center text-sm"
                   disabled={actionLoading}
                 >
                   <Trash2 className="h-4 w-4 mr-1" />
@@ -633,7 +574,8 @@ const UserManagement = () => {
                 </button>
                 <button
                   onClick={() => handleBulkAction("export")}
-                  className="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition-colors flex items-center text-sm"
+                  className="bg-white/20 hover:bg-white/30 px-3 sm:px-4 py-2 rounded-lg transition-colors flex items-center text-sm"
+                  disabled={actionLoading}
                 >
                   <Download className="h-4 w-4 mr-1" />
                   Export
@@ -643,13 +585,12 @@ const UserManagement = () => {
           </div>
         )}
 
-        {/* Users Table */}
         <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
+          <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
+            <table className="w-full min-w-[720px]">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  <th className="px-6 py-4 text-left">
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left">
                     <input
                       type="checkbox"
                       className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
@@ -662,33 +603,30 @@ const UserManagement = () => {
                       }}
                     />
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     User
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Role
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Department
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Activity
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {filteredUsers.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="px-6 py-4">
+                  <tr key={user.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 sm:px-6 py-4">
                       <input
                         type="checkbox"
                         checked={selectedUsers.includes(user.id)}
@@ -696,36 +634,34 @@ const UserManagement = () => {
                           if (e.target.checked) {
                             setSelectedUsers((prev) => [...prev, user.id]);
                           } else {
-                            setSelectedUsers((prev) =>
-                              prev.filter((id) => id !== user.id)
-                            );
+                            setSelectedUsers((prev) => prev.filter((id) => id !== user.id));
                           }
                         }}
                         className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                       />
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 sm:px-6 py-4">
                       <div className="flex items-center">
                         <div
-                          className={`w-12 h-12 rounded-xl bg-gradient-to-r ${getRoleColor(
+                          className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-r ${getRoleColor(
                             user.role
-                          )} flex items-center justify-center text-white font-bold text-sm mr-4`}
+                          )} flex items-center justify-center text-white font-bold text-xs sm:text-sm mr-3 sm:mr-4`}
                         >
                           {getInitials(user.full_name)}
                         </div>
-                        <div>
-                          <div className="font-semibold text-gray-900">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-gray-900 truncate max-w-[160px] sm:max-w-none">
                             {user.full_name || "No name"}
                           </div>
-                          <div className="text-sm text-gray-500">
+                          <div className="text-xs sm:text-sm text-gray-500 truncate max-w-[200px] sm:max-w-none">
                             {user.email}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 sm:px-6 py-4">
                       <div
-                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold text-white bg-gradient-to-r ${getRoleColor(
+                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold text-white bg-gradient-to-r ${getRoleColor(
                           user.role
                         )}`}
                       >
@@ -733,23 +669,17 @@ const UserManagement = () => {
                         <span className="ml-1 capitalize">{user.role}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900">
-                        {user.department || "Not specified"}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        Joined {formatDate(user.created_at).split(",")[0]}
-                      </div>
+                    <td className="px-4 sm:px-6 py-4">
+                      <div className="text-sm text-gray-900">{user.department || "Not specified"}</div>
+                      <div className="text-xs text-gray-500">Joined {formatDate(user.created_at).split(",")[0]}</div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900">
-                        Recently Active
-                      </div>
+                    <td className="px-4 sm:px-6 py-4">
+                      <div className="text-sm text-gray-900">Recently Active</div>
                       <div className="text-xs text-gray-500">
                         Profile: {user.phone ? "Complete" : "Incomplete"}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 sm:px-6 py-4">
                       <div
                         className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                           user.status === "active"
@@ -759,27 +689,21 @@ const UserManagement = () => {
                             : "bg-red-100 text-red-800"
                         }`}
                       >
-                        {user.status === "active" && (
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                        )}
-                        {user.status === "pending" && (
-                          <Clock className="h-3 w-3 mr-1" />
-                        )}
-                        {user.status === "suspended" && (
-                          <X className="h-3 w-3 mr-1" />
-                        )}
+                        {user.status === "active" && <CheckCircle className="h-3 w-3 mr-1" />}
+                        {user.status === "pending" && <Clock className="h-3 w-3 mr-1" />}
+                        {user.status === "suspended" && <X className="h-3 w-3 mr-1" />}
                         {user.status}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
+                    <td className="px-4 sm:px-6 py-4">
+                      <div className="flex items-center gap-1.5 sm:gap-2">
                         <button
                           onClick={() => {
                             setUserToEdit(user);
                             setNewRole(user.role);
                             setShowRoleModal(true);
                           }}
-                          className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                          className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors touch-manipulation"
                           title="Edit Role"
                         >
                           <Edit className="h-4 w-4" />
@@ -789,7 +713,7 @@ const UserManagement = () => {
                             setUserToDelete(user);
                             setShowDeleteModal(true);
                           }}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors touch-manipulation"
                           title="Delete User"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -803,35 +727,28 @@ const UserManagement = () => {
           </div>
 
           {filteredUsers.length === 0 && (
-            <div className="text-center py-12">
+            <div className="text-center py-12 px-4">
               <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-500">
-                No users found matching your criteria
-              </p>
+              <p className="text-gray-500">No users found matching your criteria</p>
             </div>
           )}
         </div>
       </div>
 
-      {/* ✅ Simplified Delete Modal */}
       {showDeleteModal && userToDelete && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg p-5 sm:p-6">
             <div className="flex items-center mb-4">
               <div className="p-3 bg-red-100 rounded-full mr-4">
                 <AlertTriangle className="h-6 w-6 text-red-600" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900">
-                Delete User Account
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900">Delete User Account</h3>
             </div>
 
             <p className="text-gray-600 mb-4">
-              Are you sure you want to delete{" "}
-              <strong>{userToDelete.full_name}</strong>?
+              Are you sure you want to delete <strong>{userToDelete.full_name}</strong>?
             </p>
 
-            {/* ✅ Show consequences */}
             {userToDelete.role === "organizer" ? (
               <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
                 <div className="flex">
@@ -840,8 +757,7 @@ const UserManagement = () => {
                     <strong>Organizer Account:</strong>
                     <ul className="mt-2 list-disc list-inside space-y-1 text-red-700">
                       <li>
-                        All events created by this organizer will be{" "}
-                        <strong>permanently deleted</strong>
+                        All events created by this organizer will be <strong>permanently deleted</strong>
                       </li>
                       <li>All event registrations will be cancelled</li>
                       <li>This action cannot be undone</li>
@@ -856,8 +772,7 @@ const UserManagement = () => {
                   <div className="text-sm text-blue-800">
                     <strong>Student Account:</strong>
                     <p className="mt-1 text-blue-700">
-                      Event registrations will be cancelled and profile will be
-                      removed.
+                      Event registrations will be cancelled and profile will be removed.
                     </p>
                   </div>
                 </div>
@@ -901,17 +816,14 @@ const UserManagement = () => {
         </div>
       )}
 
-      {/* ✅ Role Change Modal (removed admin option) */}
       {showRoleModal && userToEdit && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-md p-5 sm:p-6">
             <div className="flex items-center mb-4">
               <div className="p-3 bg-indigo-100 rounded-full mr-4">
                 <Settings className="h-6 w-6 text-indigo-600" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900">
-                Change User Role
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900">Change User Role</h3>
             </div>
 
             <p className="text-gray-600 mb-4">
@@ -930,11 +842,7 @@ const UserManagement = () => {
                     className="mr-3 text-indigo-600 focus:ring-indigo-500"
                   />
                   <div className="flex items-center">
-                    <div
-                      className={`p-2 bg-gradient-to-r ${getRoleColor(
-                        role
-                      )} rounded-lg mr-3 text-white`}
-                    >
+                    <div className={`p-2 bg-gradient-to-r ${getRoleColor(role)} rounded-lg mr-3 text-white`}>
                       {getRoleIcon(role)}
                     </div>
                     <span className="capitalize font-medium">{role}</span>

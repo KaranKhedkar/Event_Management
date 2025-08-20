@@ -179,7 +179,7 @@ function Register() {
               </h2>
 
               <p className="text-gray-600 mb-6 sm:mb-8 text-sm sm:text-base leading-relaxed">
-                Welcome to FestNest! You can now sign in to start managing your
+                Welcome to Festee! You can now sign in to start managing your
                 campus events.
               </p>
 
@@ -230,7 +230,7 @@ function Register() {
                 <Calendar className="h-7 w-7 sm:h-8 sm:w-8 text-white" />
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-                Join FestNest
+                Join Festee
               </h2>
               <p className="text-gray-600 text-sm sm:text-base">
                 Create your account to start managing campus events
