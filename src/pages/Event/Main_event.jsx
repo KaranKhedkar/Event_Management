@@ -9,95 +9,239 @@ import {
   Users,
   Building,
   ArrowRight,
-  Search,
-  Filter,
-  Sparkles,
-  Trophy,
-  Star,
-  ChevronDown,
-  X,
-  Eye,
-  Heart,
-  Share2,
-  Zap,
-  TrendingUp,
-  AlertCircle,
-  CheckCircle2,
-  RefreshCw,
-  Activity,
-  Target,
-  Award,
   ArrowLeft,
+  Search,
+  X,
+  AlertCircle,
+  RefreshCw,
+  Loader2,
+  SlidersHorizontal,
+  ChevronDown,
 } from "lucide-react";
 
+/* ─── Helpers ────────────────────────────────────────────────────────────────── */
+const formatDateTime = (dateTime) => {
+  if (!dateTime) return { date: "TBD", time: "TBD" };
+  const d = new Date(dateTime);
+  return {
+    date: d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
+    time: d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }),
+  };
+};
+
+const isEventSoon = (dateTime) => {
+  if (!dateTime) return false;
+  const diff = (new Date(dateTime) - new Date()) / (1000 * 60 * 60);
+  return diff <= 24 && diff > 0;
+};
+
+const getCapacityInfo = (registrationCount, maxParticipants) => {
+  if (!maxParticipants) return null;
+  const pct = Math.min((registrationCount / maxParticipants) * 100, 100);
+  const isFull = registrationCount >= maxParticipants;
+  const isAlmostFull = pct >= 80 && !isFull;
+  return { pct, isFull, isAlmostFull };
+};
+
+/* ─── EventCard ──────────────────────────────────────────────────────────────── */
+const EventCard = ({ event, registrationCount = 0 }) => {
+  const soon = isEventSoon(event.date_time);
+  const { date, time } = formatDateTime(event.date_time);
+  const capacity = getCapacityInfo(registrationCount, event.max_participants);
+  const isPopular = registrationCount > 50;
+
+  return (
+    <div className="bg-white border border-stone-200 rounded-xl overflow-hidden hover:shadow-md hover:border-stone-300 transition-all flex flex-col">
+
+      {/* Poster / placeholder */}
+      <div className="relative h-44 bg-stone-100 flex-shrink-0 overflow-hidden">
+        {event.poster_url ? (
+          <img
+            src={event.poster_url}
+            alt={event.title}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <Calendar className="h-10 w-10 text-stone-300" />
+          </div>
+        )}
+
+        {/* Category badge — bottom left */}
+        <span className="absolute bottom-3 left-3 bg-white/95 text-stone-700 text-xs font-semibold px-2.5 py-1 rounded-md border border-stone-200">
+          {event.category || "General"}
+        </span>
+
+        {/* Status badges — top right */}
+        <div className="absolute top-3 right-3 flex flex-col gap-1.5 items-end">
+          {soon && (
+            <span className="bg-amber-500 text-white text-xs font-semibold px-2 py-0.5 rounded-md">
+              Starting soon
+            </span>
+          )}
+          {isPopular && (
+            <span className="bg-violet-700 text-white text-xs font-semibold px-2 py-0.5 rounded-md">
+              Popular
+            </span>
+          )}
+          {capacity?.isFull && (
+            <span className="bg-red-500 text-white text-xs font-semibold px-2 py-0.5 rounded-md">
+              Full
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="p-5 flex flex-col flex-1">
+        <h3 className="text-base font-bold text-stone-900 leading-snug line-clamp-2 mb-3">
+          {event.title}
+        </h3>
+
+        {/* Meta */}
+        <div className="space-y-1.5 mb-3">
+          <div className="flex items-center gap-2 text-sm text-stone-500">
+            <Clock className="h-3.5 w-3.5 text-stone-400 flex-shrink-0" />
+            <span className="font-medium text-stone-700">{date}</span>
+            <span className="text-stone-300">·</span>
+            <span>{time}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-stone-500">
+            <MapPin className="h-3.5 w-3.5 text-stone-400 flex-shrink-0" />
+            <span className="truncate">{event.venue || "Venue TBD"}</span>
+          </div>
+          {event.department && (
+            <div className="flex items-center gap-2 text-sm text-stone-500">
+              <Building className="h-3.5 w-3.5 text-stone-400 flex-shrink-0" />
+              <span className="truncate">{event.department}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Description */}
+        {event.description && (
+          <p className="text-sm text-stone-500 line-clamp-2 leading-relaxed mb-3">
+            {event.description}
+          </p>
+        )}
+
+        {/* Capacity bar */}
+        {capacity && (
+          <div className="mb-3">
+            <div className="flex items-center justify-between text-xs text-stone-400 mb-1">
+              <div className="flex items-center gap-1">
+                <Users className="h-3 w-3" />
+                <span>{registrationCount} registered</span>
+              </div>
+              <span>{event.max_participants} max</span>
+            </div>
+            <div className="h-1 bg-stone-100 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  capacity.isFull
+                    ? "bg-red-500"
+                    : capacity.isAlmostFull
+                    ? "bg-amber-500"
+                    : "bg-violet-700"
+                }`}
+                style={{ width: `${capacity.pct}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Organizer + CTA */}
+        <div className="flex items-center justify-between gap-3 mt-auto pt-3 border-t border-stone-100">
+          {/* Organizer */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-6 h-6 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center text-xs font-bold flex-shrink-0">
+              {event.profiles?.full_name?.charAt(0)?.toUpperCase() || "O"}
+            </div>
+            <span className="text-xs text-stone-500 truncate">
+              {event.profiles?.full_name || "Organizer"}
+            </span>
+          </div>
+
+          <Link
+            to={`/events/${event.id}`}
+            className="flex items-center gap-1.5 px-4 py-2 bg-violet-700 hover:bg-violet-800 text-white text-xs font-semibold rounded-lg transition-colors flex-shrink-0"
+          >
+            View <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ─── Skeleton card ──────────────────────────────────────────────────────────── */
+const SkeletonCard = () => (
+  <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+    <div className="h-44 skeleton" />
+    <div className="p-5 space-y-3">
+      <div className="skeleton h-4 w-3/4 rounded" />
+      <div className="skeleton h-3 w-1/2 rounded" />
+      <div className="skeleton h-3 w-2/3 rounded" />
+      <div className="skeleton h-3 w-full rounded" />
+      <div className="skeleton h-3 w-5/6 rounded" />
+    </div>
+  </div>
+);
+
+/* ─── Main component ─────────────────────────────────────────────────────────── */
 const EventsPage = () => {
   const { user, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+
   const [events, setEvents] = useState([]);
   const [filteredEvents, setFilteredEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedDepartment, setSelectedDepartment] = useState("all");
+  const [selectedTime, setSelectedTime] = useState("upcoming");
   const [showFilters, setShowFilters] = useState(false);
   const [registrationCounts, setRegistrationCounts] = useState({});
   const [error, setError] = useState("");
 
-  const categories = [
-    "all",
-    ...new Set(events.map((event) => event.category).filter(Boolean)),
-  ];
-  const departments = [
-    "all",
-    ...new Set(events.map((event) => event.department).filter(Boolean)),
-  ];
+  /* Derived filter options */
+  const categories = ["all", ...new Set(events.map((e) => e.category).filter(Boolean))];
+  const departments = ["all", ...new Set(events.map((e) => e.department).filter(Boolean))];
 
-  const totalRegistrations = Object.values(registrationCounts).reduce(
-    (sum, count) => sum + count,
-    0
-  );
-  const mostPopularCount = Math.max(...Object.values(registrationCounts), 0);
-  const upcomingEvents = events.filter(
-    (event) => new Date(event.date_time) > new Date()
-  ).length;
+  const hasActiveFilter =
+    selectedCategory !== "all" || selectedDepartment !== "all" || selectedTime !== "upcoming" || searchQuery;
 
+  const clearFilters = () => {
+    setSearchQuery("");
+    setSelectedCategory("all");
+    setSelectedDepartment("all");
+    setSelectedTime("upcoming");
+  };
+
+  /* ── Data fetching — all logic unchanged ─────────────────────────────────── */
   useEffect(() => {
-    if (!authLoading && user) {
-      fetchEvents();
-    }
+    if (!authLoading && user) fetchEvents();
   }, [authLoading, user]);
 
   useEffect(() => {
     filterEvents();
-  }, [events, searchQuery, selectedCategory, selectedDepartment]);
+  }, [events, searchQuery, selectedCategory, selectedDepartment, selectedTime]);
 
   const fetchEvents = async () => {
     setLoading(true);
     setError("");
-
     try {
-      let { data, error: eventsError } = await supabase
+      const { data, error: eventsError } = await supabase
         .from("events")
-        .select(
-          `
-          *,
-          profiles!organizer_id(id, full_name, email, role, department, phone)
-        `
-        )
+        .select(`*, profiles!organizer_id(id, full_name, email, role, department, phone)`)
         .eq("status", "approved")
         .order("date_time", { ascending: true });
 
-      if (eventsError) {
-        setError(`Failed to load events: ${eventsError.message}`);
-        return;
-      }
+      if (eventsError) { setError(`Failed to load events: ${eventsError.message}`); return; }
 
       const validEvents = data || [];
       setEvents(validEvents);
-
-      if (validEvents.length > 0) {
-        await fetchRegistrationCounts(validEvents);
-      }
+      if (validEvents.length > 0) await fetchRegistrationCounts(validEvents);
     } catch (err) {
       setError(`An unexpected error occurred: ${err.message}`);
     } finally {
@@ -107,526 +251,344 @@ const EventsPage = () => {
 
   const fetchRegistrationCounts = async (eventsList) => {
     try {
-      const eventIds = eventsList.map((event) => event.id);
-
-      if (eventIds.length === 0) {
-        setRegistrationCounts({});
-        return;
-      }
+      const eventIds = eventsList.map((e) => e.id);
+      if (eventIds.length === 0) { setRegistrationCounts({}); return; }
 
       const { data: counts, error: rpcError } = await supabase
-        .rpc('get_event_registration_counts', { event_ids: eventIds });
+        .rpc("get_event_registration_counts", { event_ids: eventIds });
 
-      if (rpcError) {
-        await fetchRegistrationCountsFallback(eventIds);
-        return;
-      }
+      if (rpcError) { await fetchRegistrationCountsFallback(eventIds); return; }
 
       if (counts) {
-        const countsObject = {};
-        
-        eventIds.forEach(id => {
-          countsObject[id] = 0;
-        });
-        
-        counts.forEach(item => {
-          countsObject[item.event_id] = parseInt(item.count) || 0;
-        });
-        
-        setRegistrationCounts(countsObject);
+        const obj = {};
+        eventIds.forEach((id) => (obj[id] = 0));
+        counts.forEach((item) => (obj[item.event_id] = parseInt(item.count) || 0));
+        setRegistrationCounts(obj);
       } else {
-        const zeroCounts = {};
-        eventIds.forEach(id => {
-          zeroCounts[id] = 0;
-        });
-        setRegistrationCounts(zeroCounts);
+        const zeros = {};
+        eventIds.forEach((id) => (zeros[id] = 0));
+        setRegistrationCounts(zeros);
       }
-    } catch (err) {
-      await fetchRegistrationCountsFallback(eventsList.map(e => e.id));
+    } catch {
+      await fetchRegistrationCountsFallback(eventsList.map((e) => e.id));
     }
   };
 
   const fetchRegistrationCountsFallback = async (eventIds) => {
     try {
       const counts = {};
-      
       for (const eventId of eventIds) {
         try {
           const { count, error: countError } = await supabase
             .from("event_registrations")
-            .select("*", { count: 'exact', head: true })
+            .select("*", { count: "exact", head: true })
             .eq("event_id", eventId);
-          
-          if (!countError) {
-            counts[eventId] = count || 0;
-          } else {
-            counts[eventId] = 0;
-          }
-        } catch (err) {
+          counts[eventId] = countError ? 0 : (count || 0);
+        } catch {
           counts[eventId] = 0;
         }
-        
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await new Promise((r) => setTimeout(r, 50));
       }
-      
       setRegistrationCounts(counts);
-    } catch (err) {
-      const zeroCounts = {};
-      eventIds.forEach(id => {
-        zeroCounts[id] = 0;
-      });
-      setRegistrationCounts(zeroCounts);
+    } catch {
+      const zeros = {};
+      eventIds.forEach((id) => (zeros[id] = 0));
+      setRegistrationCounts(zeros);
     }
   };
 
   const filterEvents = () => {
     let filtered = events;
-
     if (searchQuery) {
+      const q = searchQuery.toLowerCase();
       filtered = filtered.filter(
-        (event) =>
-          event.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          event.description
-            ?.toLowerCase()
-            .includes(searchQuery.toLowerCase()) ||
-          event.venue?.toLowerCase().includes(searchQuery.toLowerCase())
+        (e) =>
+          e.title?.toLowerCase().includes(q) ||
+          e.description?.toLowerCase().includes(q) ||
+          e.venue?.toLowerCase().includes(q)
       );
     }
-
-    if (selectedCategory !== "all") {
-      filtered = filtered.filter(
-        (event) => event.category === selectedCategory
-      );
+    if (selectedCategory !== "all") filtered = filtered.filter((e) => e.category === selectedCategory);
+    if (selectedDepartment !== "all") filtered = filtered.filter((e) => e.department === selectedDepartment);
+    
+    const now = new Date();
+    if (selectedTime === "upcoming") {
+      filtered = filtered.filter((e) => new Date(e.date_time) >= now);
+    } else if (selectedTime === "past") {
+      filtered = filtered.filter((e) => new Date(e.date_time) < now);
     }
-
-    if (selectedDepartment !== "all") {
-      filtered = filtered.filter(
-        (event) => event.department === selectedDepartment
-      );
-    }
-
+    
     setFilteredEvents(filtered);
   };
 
-  const formatDateTime = (dateTime) => {
-    if (!dateTime) return { date: "TBD", time: "TBD" };
-
-    const date = new Date(dateTime);
-    return {
-      date: date.toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      }),
-      time: date.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      }),
-    };
-  };
-
-  const isEventSoon = (dateTime) => {
-    if (!dateTime) return false;
-    const eventDate = new Date(dateTime);
-    const now = new Date();
-    const diffHours = (eventDate - now) / (1000 * 60 * 60);
-    return diffHours <= 24 && diffHours > 0;
-  };
-
-  const EventCard = ({ event }) => {
-    const registrationCount = registrationCounts[event.id] || 0;
-    const isSoon = isEventSoon(event.date_time);
-    const dateTime = formatDateTime(event.date_time);
-    const isPopular = registrationCount > 50;
-
+  /* ── Auth guards ─────────────────────────────────────────────────────────── */
+  if (authLoading) {
     return (
-      <div className="group relative bg-white rounded-xl lg:rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 lg:duration-500 border border-gray-100 hover:border-indigo-200 overflow-hidden">
-        
-        {isPopular && (
-          <div className="absolute top-3 left-3 lg:top-4 lg:left-4 z-10 bg-gradient-to-r from-amber-400 to-orange-500 text-white px-2 py-1 lg:px-3 lg:py-1 rounded-full text-xs font-semibold flex items-center shadow-lg">
-            <Trophy className="h-3 w-3 mr-1" />
-            <span className="hidden sm:inline">Popular</span>
-            <span className="sm:hidden">Hot</span>
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 bg-violet-700 rounded-xl flex items-center justify-center">
+            <Calendar className="h-5 w-5 text-white" />
           </div>
-        )}
-
-        {isSoon && (
-          <div className="absolute top-3 right-3 lg:top-4 lg:right-4 z-10 bg-gradient-to-r from-red-500 to-pink-500 text-white px-2 py-1 lg:px-3 lg:py-1 rounded-full text-xs font-semibold flex items-center shadow-lg animate-pulse">
-            <Zap className="h-3 w-3 mr-1" />
-            <span className="hidden sm:inline">Starting Soon</span>
-            <span className="sm:hidden">Soon</span>
-          </div>
-        )}
-
-        <div className="h-48 lg:h-56 bg-gradient-to-br from-indigo-400 to-purple-500 relative overflow-hidden">
-          {event.poster_url ? (
-            <img
-              src={event.poster_url}
-              alt={event.title}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 lg:duration-500"
-            />
-          ) : (
-            <div className="flex items-center justify-center h-full">
-              <Calendar className="h-12 w-12 lg:h-16 lg:w-16 text-white opacity-80" />
-            </div>
-          )}
-
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
-
-          <div className="absolute bottom-3 left-3 lg:bottom-4 lg:left-4 bg-white/20 backdrop-blur-sm rounded-lg lg:rounded-xl px-2 py-1 lg:px-3 lg:py-1 text-white text-xs lg:text-sm font-semibold border border-white/30">
-            {event.category || "General"}
-          </div>
+          <Loader2 className="h-5 w-5 text-violet-700 animate-spin" />
         </div>
+      </div>
+    );
+  }
 
-        <div className="p-4 lg:p-6">
-          <h3 className="text-lg lg:text-xl font-bold text-gray-900 mb-3 group-hover:text-indigo-600 transition-colors leading-tight line-clamp-2">
-            {event.title}
-          </h3>
+  if (!user) return <Navigate to="/login" replace />;
 
-          <div className="space-y-2 mb-4">
-            <div className="flex items-center text-gray-600 text-sm">
-              <Clock className="h-4 w-4 mr-2 lg:mr-3 text-indigo-500 flex-shrink-0" />
-              <div className="flex flex-col sm:flex-row sm:items-center min-w-0">
-                <span className="font-medium truncate">{dateTime.date}</span>
-                <span className="hidden sm:inline sm:mx-2">•</span>
-                <span className="text-xs sm:text-sm">{dateTime.time}</span>
-              </div>
+  /* ── Render ──────────────────────────────────────────────────────────────── */
+  return (
+    <div className="min-h-screen bg-stone-50">
+
+      {/* ── Page header ───────────────────────────────────────────────────── */}
+      <div className="bg-white border-b border-stone-200">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 pt-5 pb-8">
+
+          {/* Back to Dashboard */}
+          <button
+            onClick={() => navigate("/dashboard")}
+            className="flex items-center gap-1.5 text-sm text-stone-500 hover:text-stone-900 font-medium transition-colors mb-5"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Dashboard
+          </button>
+
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold text-violet-700 uppercase tracking-widest mb-1">
+                Events
+              </p>
+              <h1 className="text-3xl font-bold text-stone-900 tracking-tight">
+                Discover what's on
+              </h1>
+              <p className="mt-1.5 text-sm text-stone-500">
+                Browse and register for upcoming campus events
+              </p>
             </div>
-            <div className="flex items-center text-gray-600 text-sm">
-              <MapPin className="h-4 w-4 mr-2 lg:mr-3 text-indigo-500 flex-shrink-0" />
-              <span className="truncate">{event.venue || "Venue TBD"}</span>
-            </div>
-            {event.department && (
-              <div className="flex items-center text-gray-600 text-sm">
-                <Building className="h-4 w-4 mr-2 lg:mr-3 text-indigo-500 flex-shrink-0" />
-                <span className="truncate">{event.department}</span>
+
+            {/* Quick stats */}
+            {!loading && events.length > 0 && (
+              <div className="flex items-center gap-4 flex-shrink-0">
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-stone-900">{events.length}</div>
+                  <div className="text-xs text-stone-400">events</div>
+                </div>
+                <div className="w-px h-8 bg-stone-200" />
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-stone-900">
+                    {events.filter((e) => new Date(e.date_time) > new Date()).length}
+                  </div>
+                  <div className="text-xs text-stone-400">upcoming</div>
+                </div>
               </div>
             )}
           </div>
+        </div>
+      </div>
 
-          <p className="text-gray-600 text-sm mb-4 line-clamp-2 leading-relaxed">
-            {event.description || "Join us for an amazing event experience!"}
-          </p>
+      {/* ── Search + filter bar ───────────────────────────────────────────── */}
+      <div className="bg-white border-b border-stone-100 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-3">
+          <div className="flex items-center gap-3">
 
-          <div className="flex items-center mb-4 p-3 bg-gray-50 rounded-xl">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm mr-3 flex-shrink-0">
-              {event.profiles?.full_name?.charAt(0)?.toUpperCase() || "O"}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium text-gray-900 truncate">
-                {event.profiles?.full_name || "Event Organizer"}
-              </div>
-              <div className="text-xs text-gray-500 truncate">
-                {event.profiles?.department
-                  ? `${event.profiles.department} • ${
-                      event.profiles.role || "Organizer"
-                    }`
-                  : "Organizer"}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center space-x-2 lg:space-x-4 min-w-0">
-              <div className="flex items-center text-sm text-gray-500">
-                <Users className="h-4 w-4 mr-1 flex-shrink-0" />
-                <span className="font-medium" title={`${registrationCount} participants registered`}>
-                  {registrationCount}
-                </span>
-                {event.max_participants && (
-                  <span className="text-gray-400">
-                    /{event.max_participants}
-                  </span>
-                )}
-              </div>
-
-              {event.max_participants && (
-                <div className="hidden sm:flex items-center">
-                  <div className="w-8 lg:w-12 bg-gray-200 rounded-full h-1.5">
-                    <div
-                      className="bg-gradient-to-r from-indigo-500 to-purple-600 h-1.5 rounded-full transition-all duration-300"
-                      style={{
-                        width: `${Math.min(
-                          (registrationCount / event.max_participants) * 100,
-                          100
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
+            {/* Search input */}
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search events, venues…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 pr-4 py-2 text-sm border border-stone-300 rounded-lg focus:border-violet-700 focus:ring-2 focus:ring-violet-700/10 outline-none transition-all w-full bg-white"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               )}
             </div>
 
-            <Link
-              to={`/events/${event.id}`}
-              className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 active:from-indigo-700 active:to-purple-800 text-white px-4 lg:px-6 py-2 lg:py-2 rounded-lg lg:rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl flex items-center text-sm touch-manipulation min-h-[40px] flex-shrink-0"
+            {/* Filters toggle */}
+            <button
+              onClick={() => setShowFilters((v) => !v)}
+              className={`flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg border transition-colors ${
+                showFilters || hasActiveFilter
+                  ? "border-violet-700 bg-violet-50 text-violet-700"
+                  : "border-stone-300 text-stone-600 hover:border-stone-400 hover:bg-stone-50"
+              }`}
             >
-              <span className="hidden sm:inline">View Details</span>
-              <span className="sm:hidden">View</span>
-              <ArrowRight className="ml-1 lg:ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </Link>
+              <SlidersHorizontal className="h-4 w-4" />
+              Filters
+              {hasActiveFilter && (
+                <span className="w-1.5 h-1.5 rounded-full bg-violet-700 flex-shrink-0" />
+              )}
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${showFilters ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {/* Clear all */}
+            {hasActiveFilter && (
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-1.5 text-sm text-stone-500 hover:text-stone-900 transition-colors"
+              >
+                <X className="h-3.5 w-3.5" />
+                Clear
+              </button>
+            )}
+
+            {/* Result count */}
+            <span className="text-sm text-stone-400 ml-auto flex-shrink-0 hidden sm:block">
+              {filteredEvents.length} result{filteredEvents.length !== 1 ? "s" : ""}
+            </span>
           </div>
+
+          {/* Expanded filter panel */}
+          {showFilters && (
+            <div className="mt-3 pt-3 border-t border-stone-100 grid sm:grid-cols-3 gap-4">
+              {/* Time chips */}
+              <div>
+                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-2">
+                  Time
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {["upcoming", "past", "all"].map((time) => (
+                    <button
+                      key={time}
+                      onClick={() => setSelectedTime(time)}
+                      className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors capitalize ${
+                        selectedTime === time
+                          ? "bg-violet-700 border-violet-700 text-white"
+                          : "border-stone-300 text-stone-600 hover:border-stone-400 hover:bg-stone-50"
+                      }`}
+                    >
+                      {time}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {/* Category chips */}
+              <div>
+                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-2">
+                  Category
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors ${
+                        selectedCategory === cat
+                          ? "bg-violet-700 border-violet-700 text-white"
+                          : "border-stone-300 text-stone-600 hover:border-stone-400 hover:bg-stone-50"
+                      }`}
+                    >
+                      {cat === "all" ? "All" : cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Department chips */}
+              <div>
+                <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-2">
+                  Department
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {departments.map((dept) => (
+                    <button
+                      key={dept}
+                      onClick={() => setSelectedDepartment(dept)}
+                      className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors ${
+                        selectedDepartment === dept
+                          ? "bg-violet-700 border-violet-700 text-white"
+                          : "border-stone-300 text-stone-600 hover:border-stone-400 hover:bg-stone-50"
+                      }`}
+                    >
+                      {dept === "all" ? "All" : dept}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-    );
-  };
 
-  const FilterButton = ({ active, children, onClick }) => (
-    <button
-      onClick={onClick}
-      className={`px-3 lg:px-4 py-2 rounded-lg lg:rounded-xl font-medium transition-all duration-300 text-sm touch-manipulation min-h-[40px] ${
-        active
-          ? "bg-white text-indigo-600 shadow-lg border border-indigo-200"
-          : "bg-white/20 text-white hover:bg-white/30 active:bg-white/40 border border-white/30"
-      }`}
-    >
-      {children}
-    </button>
-  );
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex justify-center items-center bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-800 px-4">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-purple-200 border-t-white mx-auto mb-4"></div>
-          <p className="text-lg text-white font-semibold">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-gray-100">
-      
+      {/* ── Error banner ──────────────────────────────────────────────────── */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 m-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center min-w-0 flex-1">
-              <AlertCircle className="h-5 w-5 text-red-500 mr-2 flex-shrink-0" />
-              <span className="text-red-700 text-sm break-words">{error}</span>
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 mt-4">
+          <div className="flex items-center justify-between gap-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
+              <span className="text-sm text-red-600">{error}</span>
             </div>
             <button
               onClick={fetchEvents}
-              className="flex items-center text-red-600 hover:text-red-800 font-medium bg-white px-3 py-2 rounded border border-red-200 hover:border-red-300 text-sm touch-manipulation flex-shrink-0"
+              className="flex items-center gap-1.5 text-sm font-medium text-red-600 hover:text-red-800 px-3 py-1.5 border border-red-200 hover:border-red-300 bg-white rounded-lg transition-colors flex-shrink-0"
             >
-              <RefreshCw className="h-4 w-4 mr-1" />
-              Try Again
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
             </button>
           </div>
         </div>
       )}
 
-      <section className="relative bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-800 text-white overflow-hidden pb-16 lg:pb-20 pt-12 lg:pt-16">
-        
-        <div className="absolute top-4 lg:top-6 left-4 lg:left-6 z-50">
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="inline-flex items-center bg-white/10 hover:bg-white/20 active:bg-white/30 backdrop-blur-sm text-white font-medium px-3 lg:px-4 py-2 rounded-lg lg:rounded-xl transition-all duration-300 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl text-sm touch-manipulation"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            <span className="hidden sm:inline">Back to Dashboard</span>
-            <span className="sm:hidden">Back</span>
-          </button>
-        </div>
+      {/* ── Events grid ───────────────────────────────────────────────────── */}
+      <main className="max-w-7xl mx-auto px-6 lg:px-8 py-8">
 
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-20 left-20 w-32 lg:w-64 h-32 lg:h-64 bg-gradient-to-r from-indigo-400/20 to-purple-400/20 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute bottom-20 right-20 w-48 lg:w-96 h-48 lg:h-96 bg-gradient-to-r from-purple-400/20 to-indigo-400/20 rounded-full blur-3xl animate-pulse"></div>
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-          
-          <div className="text-center mb-8 lg:mb-12 mt-8 lg:mt-0">
-            <div className="inline-flex items-center bg-gradient-to-r from-indigo-400/20 to-purple-400/20 backdrop-blur-sm rounded-full px-4 lg:px-6 py-2 lg:py-3 text-sm font-medium text-indigo-200 mb-6 lg:mb-8 border border-indigo-300/20">
-              <Sparkles className="h-4 w-4 mr-2" />
-              Next-Gen Campus Event Platform
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl lg:text-7xl font-bold mb-4 lg:mb-6 leading-tight">
-              <span className="bg-gradient-to-r from-white via-purple-200 to-indigo-200 bg-clip-text text-transparent">
-                Discover Events
-              </span>
-              <br />
-              <span className="text-white">Engage Instantly</span>
-            </h1>
-
-            <p className="text-base lg:text-2xl mb-8 lg:mb-12 text-purple-100 leading-relaxed max-w-3xl mx-auto px-4">
-              Join exciting events, connect with peers, and make unforgettable
-              memories on our smart campus platform
-            </p>
+        {loading ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => <SkeletonCard key={i} />)}
           </div>
-
-          <div className="max-w-4xl mx-auto mb-12 lg:mb-16">
-            <div className="bg-white/10 backdrop-blur-lg rounded-2xl lg:rounded-3xl p-4 lg:p-8 border border-white/20">
-              
-              <div className="relative mb-4 lg:mb-6">
-                <Search className="absolute left-3 lg:left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 lg:h-5 lg:w-5" />
-                <input
-                  type="text"
-                  placeholder="Search events, venues, or descriptions..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 lg:pl-12 pr-4 py-3 lg:py-4 rounded-xl lg:rounded-2xl border-0 bg-white/90 backdrop-blur-sm text-gray-900 placeholder-gray-500 font-medium shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm lg:text-base"
-                />
-              </div>
-
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className="flex items-center mx-auto bg-white/20 hover:bg-white/30 active:bg-white/40 backdrop-blur-sm text-white px-4 lg:px-6 py-3 rounded-lg lg:rounded-xl font-semibold transition-all duration-300 border border-white/30 text-sm touch-manipulation"
-              >
-                <Filter className="h-4 w-4 mr-2" />
-                Filters
-                <ChevronDown
-                  className={`h-4 w-4 ml-2 transition-transform ${
-                    showFilters ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {showFilters && (
-                <div className="mt-4 lg:mt-6 p-4 lg:p-6 bg-white/20 backdrop-blur-sm rounded-xl lg:rounded-2xl border border-white/30">
-                  <div className="grid gap-4 lg:gap-6 lg:grid-cols-2">
-                    
-                    <div>
-                      <label className="block text-sm font-semibold text-white mb-3">
-                        Category
-                      </label>
-                      <div className="flex flex-wrap gap-2">
-                        {categories.map((category) => (
-                          <FilterButton
-                            key={category}
-                            active={selectedCategory === category}
-                            onClick={() => setSelectedCategory(category)}
-                          >
-                            {category === "all" ? "All Categories" : category}
-                          </FilterButton>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-semibold text-white mb-3">
-                        Department
-                      </label>
-                      <div className="flex flex-wrap gap-2">
-                        {departments.map((department) => (
-                          <FilterButton
-                            key={department}
-                            active={selectedDepartment === department}
-                            onClick={() => setSelectedDepartment(department)}
-                          >
-                            {department === "all"
-                              ? "All Departments"
-                              : department}
-                          </FilterButton>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {(selectedCategory !== "all" ||
-                    selectedDepartment !== "all" ||
-                    searchQuery) && (
-                    <button
-                      onClick={() => {
-                        setSelectedCategory("all");
-                        setSelectedDepartment("all");
-                        setSearchQuery("");
-                      }}
-                      className="mt-4 flex items-center text-white hover:text-indigo-200 transition-colors text-sm font-medium touch-manipulation"
-                    >
-                      <X className="h-4 w-4 mr-1" />
-                      Clear all filters
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-12 lg:py-20 pt-16 lg:pt-32">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 lg:mb-12 gap-4">
-            <div>
-              <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">
-                {searchQuery ||
-                selectedCategory !== "all" ||
-                selectedDepartment !== "all"
-                  ? "Filtered Events"
-                  : "Upcoming Events"}
-              </h2>
-              <p className="text-gray-600 text-sm lg:text-base">
-                {filteredEvents.length} event
-                {filteredEvents.length !== 1 ? "s" : ""} found
-              </p>
-            </div>
-
-            <div className="hidden md:flex items-center">
-              <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl px-4 lg:px-6 py-3 border border-indigo-100">
-                <div className="flex items-center space-x-3">
-                  <Eye className="h-4 lg:h-5 w-4 lg:w-5 text-indigo-600" />
-                  <span className="text-sm font-medium text-indigo-600">
-                    {filteredEvents.length} events showing
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="text-center py-16 lg:py-20">
-              <div className="w-12 h-12 lg:w-16 lg:h-16 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
-              <p className="text-gray-600 font-medium">
-                Loading amazing events...
-              </p>
-            </div>
-          ) : filteredEvents.length > 0 ? (
-            <div className="grid gap-6 lg:gap-8 md:grid-cols-2 lg:grid-cols-3">
+        ) : filteredEvents.length > 0 ? (
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredEvents.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  registrationCount={registrationCounts[event.id] || 0}
+                />
               ))}
             </div>
-          ) : (
-            <div className="text-center py-16 lg:py-20">
-              <div className="w-20 h-20 lg:w-24 lg:h-24 mx-auto mb-6 lg:mb-8 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-full flex items-center justify-center">
-                <AlertCircle className="h-10 w-10 lg:h-12 lg:w-12 text-indigo-500" />
-              </div>
-              <h3 className="text-xl lg:text-2xl font-bold text-gray-900 mb-4">
-                {events.length === 0
-                  ? "No events available"
-                  : "No events found"}
-              </h3>
-              <p className="text-gray-600 mb-6 lg:mb-8 max-w-md mx-auto px-4 text-sm lg:text-base">
-                {events.length === 0
-                  ? "There are currently no approved events. Check back later for exciting campus activities!"
-                  : "We couldn't find any events matching your criteria. Try adjusting your search or filters."}
-              </p>
-              {(selectedCategory !== "all" ||
-                selectedDepartment !== "all" ||
-                searchQuery) && (
-                <button
-                  onClick={() => {
-                    setSearchQuery("");
-                    setSelectedCategory("all");
-                    setSelectedDepartment("all");
-                  }}
-                  className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 active:from-indigo-700 active:to-purple-800 text-white px-6 lg:px-8 py-3 rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl touch-manipulation"
-                >
-                  Clear Filters
-                </button>
-              )}
+
+            {/* Footer count */}
+            <p className="text-center text-sm text-stone-400 mt-10">
+              Showing {filteredEvents.length} of {events.length} events
+            </p>
+          </>
+        ) : (
+          /* Empty state */
+          <div className="text-center py-20">
+            <div className="w-14 h-14 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Calendar className="h-7 w-7 text-stone-400" />
             </div>
-          )}
-        </div>
-      </section>
+            <h3 className="text-lg font-semibold text-stone-900 mb-1.5">
+              {events.length === 0 ? "No events yet" : "No matching events"}
+            </h3>
+            <p className="text-sm text-stone-400 max-w-sm mx-auto leading-relaxed mb-5">
+              {events.length === 0
+                ? "There are no approved events right now. Check back later."
+                : "Try adjusting your search or clearing the filters."}
+            </p>
+            {hasActiveFilter && (
+              <button
+                onClick={clearFilters}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold rounded-lg transition-colors"
+              >
+                <X className="h-4 w-4" />
+                Clear Filters
+              </button>
+            )}
+          </div>
+        )}
+      </main>
     </div>
   );
 };

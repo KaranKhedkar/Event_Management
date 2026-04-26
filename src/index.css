@@ -1,2 +1,117 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   All custom base styles MUST live inside @layer base so that Tailwind utility
+   classes (text-white, text-violet-600, etc.) can properly override them.
+   Unlayered CSS always beats layered CSS in the cascade — this was causing
+   text-white on violet buttons to appear dark/invisible.
+───────────────────────────────────────────────────────────────────────────── */
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #fafaf9; /* warm stone-50 */
+    color: #1c1917;            /* stone-900 */
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Focus ring — violet, consistent across all interactive elements */
+  *:focus-visible {
+    outline: 2px solid #6d28d9;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Typography — Tailwind utilities (text-white, text-violet-600 etc.) will override these */
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: #1c1917;
+  }
+
+  p {
+    color: #57534e; /* stone-600 */
+  }
+
+  /* Links — inherit color by default; Tailwind text-* utilities override this */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  input, textarea, select {
+    font-family: inherit;
+  }
+
+  /* Form input base — overridden by component-level Tailwind classes */
+  input, textarea, select {
+    background-color: #ffffff;
+    border: 1px solid #d6d3d1; /* stone-300 */
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.875rem;
+    color: #1c1917;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+    width: 100%;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #6d28d9;
+    box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.12);
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #a8a29e; /* stone-400 */
+  }
+
+  /* Subtle scrollbar */
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
+}
+
+/* ─── Loading skeleton ─────────────────────────────────────────────────────── */
+/* Kept outside @layer base so it's available as a plain utility class */
+.skeleton {
+  background-color: #e7e5e4;
+  border-radius: 6px;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.45; }
+}
+
+/* Accessibility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

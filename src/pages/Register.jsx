@@ -9,21 +9,42 @@ import {
   User,
   Phone,
   Building2,
-  UserPlus,
-  Sparkles,
   Calendar,
   AlertCircle,
   CheckCircle,
-  ArrowLeft,
-  Home,
-  Chrome,
   ArrowRight,
+  Chrome,
   Shield,
   GraduationCap,
   Settings,
-  Crown,
   Loader2,
 } from "lucide-react";
+
+const departments = [
+  "Computer Science",
+  "Electrical Engineering",
+  "Mechanical Engineering",
+  "Civil Engineering",
+  "Business Administration",
+  "Arts & Literature",
+  "Mathematics",
+  "Physics",
+  "Chemistry",
+  "Biology",
+];
+
+const ROLE_OPTS = [
+  { value: "student",   label: "Student",           Icon: GraduationCap },
+  { value: "organizer", label: "Organizer / Faculty", Icon: Settings      },
+];
+
+/* ── Left panel bullet points ────────────────────────────────────────────── */
+const PERKS = [
+  "Discover events by department, category, or date",
+  "Instant QR code on every registration",
+  "Engage with live event discussions",
+  "Manage events and check-ins as an organizer",
+];
 
 function Register() {
   const [formData, setFormData] = useState({
@@ -42,41 +63,20 @@ function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const departments = [
-    "Computer Science",
-    "Electrical Engineering",
-    "Mechanical Engineering",
-    "Civil Engineering",
-    "Business Administration",
-    "Arts & Literature",
-    "Mathematics",
-    "Physics",
-    "Chemistry",
-    "Biology",
-  ];
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+  const handleChange = (e) =>
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const handleGoogleSignUp = async () => {
     setGoogleLoading(true);
     setError("");
-
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/`,
-        },
+        options: { redirectTo: `${window.location.origin}/` },
       });
-
       if (error) throw error;
-    } catch (error) {
-      setError(error.message);
+    } catch (err) {
+      setError(err.message);
       setGoogleLoading(false);
     }
   };
@@ -87,36 +87,29 @@ function Register() {
     setError("");
 
     if (!formData.email || !formData.password || !formData.full_name) {
-      setError("Please fill in all required fields");
+      setError("Please fill in all required fields.");
       setLoading(false);
       return;
     }
-
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match");
+      setError("Passwords do not match.");
       setLoading(false);
       return;
     }
-
     if (formData.password.length < 6) {
-      setError("Password must be at least 6 characters");
+      setError("Password must be at least 6 characters.");
       setLoading(false);
       return;
     }
 
     try {
-      const { data: authData, error: signUpError } = await supabase.auth.signUp(
-        {
-          email: formData.email,
-          password: formData.password,
-        }
-      );
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: formData.email,
+        password: formData.password,
+      });
+      if (signUpError) throw signUpError;
 
-      if (signUpError) {
-        throw signUpError;
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((r) => setTimeout(r, 1000));
 
       const { error: insertError } = await supabase.from("profiles").insert({
         id: authData.user.id,
@@ -126,82 +119,42 @@ function Register() {
         department: formData.department || null,
         phone: formData.phone || null,
       });
-
-      if (insertError) {
-        throw insertError;
-      }
+      if (insertError) throw insertError;
 
       await supabase.auth.signOut();
-
       window.location.href = "/login?registered=true";
-    } catch (error) {
-      setError(`Registration failed: ${error.message}`);
+    } catch (err) {
+      setError(`Registration failed: ${err.message}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const getRoleIcon = (role) => {
-    switch (role) {
-      case "admin":
-        return <Crown className="h-4 w-4" />;
-      case "organizer":
-        return <Settings className="h-4 w-4" />;
-      default:
-        return <GraduationCap className="h-4 w-4" />;
-    }
-  };
-
+  /* ── Success screen ───────────────────────────────────────────────────── */
   if (success) {
     return (
-      <div className="min-h-screen bg-gray-50 relative">
-        <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-10">
-          <Link
-            to="/"
-            className="group inline-flex items-center px-3 py-2 sm:px-4 sm:py-2 bg-white hover:bg-gray-50 text-gray-700 hover:text-indigo-600 rounded-xl sm:rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-200 text-sm sm:text-base"
-          >
-            <ArrowLeft className="h-4 w-4 mr-1 sm:mr-2 group-hover:-translate-x-1 transition-transform" />
-            <Home className="h-4 w-4 mr-1 sm:mr-2 hidden sm:block" />
-            <span className="hidden sm:inline">Back to Home</span>
-            <span className="sm:hidden">Home</span>
-          </Link>
-        </div>
-
-        <div className="flex items-center justify-center min-h-screen py-16 px-4 sm:py-12">
-          <div className="max-w-md w-full">
-            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl p-6 sm:p-8 border border-gray-100 text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl sm:rounded-3xl mb-4 sm:mb-6 shadow-lg">
-                <CheckCircle className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
-              </div>
-
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3 sm:mb-4">
-                Account Created Successfully!
-              </h2>
-
-              <p className="text-gray-600 mb-6 sm:mb-8 text-sm sm:text-base leading-relaxed">
-                Welcome to Festee! You can now sign in to start managing your
-                campus events.
-              </p>
-
-              <div className="space-y-3">
-                <Link
-                  to="/login"
-                  className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold py-3.5 sm:py-4 px-4 sm:px-6 rounded-xl sm:rounded-2xl transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center group text-sm sm:text-base"
-                >
-                  <User className="h-5 w-5 mr-2" />
-                  Sign In Now
-                  <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                </Link>
-
-                <Link
-                  to="/"
-                  className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3.5 sm:py-4 px-4 sm:px-6 rounded-xl sm:rounded-2xl transition-all duration-300 border border-gray-200 hover:border-gray-300 flex items-center justify-center text-sm sm:text-base"
-                >
-                  <Home className="h-5 w-5 mr-2" />
-                  Back to Home
-                </Link>
-              </div>
-            </div>
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center px-6">
+        <div className="bg-white border border-stone-200 rounded-xl shadow-sm p-8 max-w-sm w-full text-center">
+          <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5">
+            <CheckCircle className="h-7 w-7 text-green-600" />
+          </div>
+          <h2 className="text-xl font-bold text-stone-900 mb-2">Account created!</h2>
+          <p className="text-sm text-stone-500 leading-relaxed mb-6">
+            Welcome to Festee. You can now sign in to start exploring campus events.
+          </p>
+          <div className="space-y-3">
+            <Link
+              to="/login"
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-violet-700 hover:bg-violet-800 text-white font-semibold text-sm rounded-lg transition-colors"
+            >
+              Sign In Now <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/"
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 border border-stone-300 hover:bg-stone-50 text-stone-700 font-medium text-sm rounded-lg transition-colors"
+            >
+              Back to Home
+            </Link>
           </div>
         </div>
       </div>
@@ -209,309 +162,298 @@ function Register() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 relative">
-      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-10">
-        <Link
-          to="/"
-          className="group inline-flex items-center px-3 py-2 sm:px-4 sm:py-2 bg-white hover:bg-gray-50 text-gray-700 hover:text-indigo-600 rounded-xl sm:rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-200 text-sm sm:text-base"
-        >
-          <ArrowLeft className="h-4 w-4 mr-1 sm:mr-2 group-hover:-translate-x-1 transition-transform" />
-          <Home className="h-4 w-4 mr-1 sm:mr-2 hidden sm:block" />
-          <span className="hidden sm:inline">Back to Home</span>
-          <span className="sm:hidden">Home</span>
+    <div className="min-h-screen bg-stone-50 flex">
+
+      {/* ── Left panel (brand + perks) — hidden on mobile ─────────────────── */}
+      <div className="hidden lg:flex lg:w-[44%] bg-violet-700 flex-col justify-between p-12 xl:p-16 flex-shrink-0">
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-9 h-9 bg-white/20 rounded-lg flex items-center justify-center">
+            <Calendar className="h-5 w-5 text-white" />
+          </div>
+          <span className="text-white font-bold text-xl tracking-tight">Festee</span>
         </Link>
+
+        <div>
+          <h1 className="text-4xl xl:text-5xl font-bold text-white leading-[1.1] tracking-tight">
+            Join your<br />campus community.
+          </h1>
+          <p className="mt-4 text-violet-200 text-base leading-relaxed max-w-sm">
+            Create your account to start discovering and managing the events that shape campus life.
+          </p>
+          <ul className="mt-10 space-y-3.5">
+            {PERKS.map((perk) => (
+              <li key={perk} className="flex items-start gap-3">
+                <CheckCircle className="h-5 w-5 text-violet-300 flex-shrink-0 mt-0.5" />
+                <span className="text-violet-100 text-sm leading-relaxed">{perk}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="text-violet-300 text-xs">
+          © {new Date().getFullYear()} Festee · Campus Event Platform
+        </p>
       </div>
 
-      <div className="flex items-center justify-center min-h-screen py-16 px-4 sm:py-12">
-        <div className="max-w-lg w-full">
-          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl p-6 sm:p-8 border border-gray-100">
-            <div className="text-center mb-6 sm:mb-8">
-              <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl sm:rounded-2xl mb-3 sm:mb-4 shadow-lg">
-                <Calendar className="h-7 w-7 sm:h-8 sm:w-8 text-white" />
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-                Join Festee
+      {/* ── Right panel (form) ───────────────────────────────────────────── */}
+      <div className="flex-1 flex flex-col min-h-screen overflow-y-auto">
+
+        {/* Mobile top bar */}
+        <div className="lg:hidden flex items-center justify-between px-6 py-4 border-b border-stone-200 bg-white flex-shrink-0">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-7 h-7 bg-violet-700 rounded-lg flex items-center justify-center">
+              <Calendar className="h-3.5 w-3.5 text-white" />
+            </div>
+            <span className="font-bold text-stone-900 text-base">Festee</span>
+          </Link>
+          <Link to="/" className="text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors">
+            ← Home
+          </Link>
+        </div>
+
+        <div className="flex-1 flex items-start justify-center px-6 py-10 lg:px-16">
+          <div className="w-full max-w-md">
+
+            {/* Header */}
+            <div className="mb-7">
+              <h2 className="text-2xl font-bold text-stone-900 tracking-tight">
+                Create your account
               </h2>
-              <p className="text-gray-600 text-sm sm:text-base">
-                Create your account to start managing campus events
+              <p className="mt-1.5 text-sm text-stone-500">
+                Takes less than a minute. Free forever.
               </p>
             </div>
 
+            {/* Error banner */}
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-3 sm:px-4 py-3 rounded-xl sm:rounded-2xl mb-6 flex items-start">
-                <AlertCircle className="h-5 w-5 mr-2 flex-shrink-0 mt-0.5" />
-                <span className="text-sm leading-relaxed break-words">{error}</span>
+              <div className="mb-5 flex items-start gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-lg">
+                <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span className="text-sm text-red-600">{error}</span>
               </div>
             )}
 
+            {/* Google */}
             <button
               onClick={handleGoogleSignUp}
               disabled={googleLoading || loading}
-              className="group w-full bg-white hover:bg-gray-50 text-gray-700 font-semibold py-3.5 sm:py-4 px-4 sm:px-6 rounded-xl sm:rounded-2xl transition-all duration-300 shadow-lg hover:shadow-xl border border-gray-200 hover:border-gray-300 flex items-center justify-center mb-6 relative overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base min-h-[48px] sm:min-h-[56px]"
+              className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-white border border-stone-300 hover:border-stone-400 hover:bg-stone-50 text-stone-700 font-medium text-sm rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <div className="relative flex items-center">
-                {googleLoading ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin mr-2 sm:mr-3 text-indigo-600" />
-                    <span className="hidden sm:inline">Creating account with Google...</span>
-                    <span className="sm:hidden">Creating account...</span>
-                  </>
-                ) : (
-                  <>
-                    <Chrome className="h-5 w-5 mr-2 sm:mr-3 text-blue-500" />
-                    <span className="hidden sm:inline">Continue with Google</span>
-                    <span className="sm:hidden">Google Sign Up</span>
-                    <Sparkles className="h-4 w-4 ml-1 sm:ml-2 opacity-0 group-hover:opacity-100 transition-opacity text-indigo-500" />
-                  </>
-                )}
-              </div>
+              {googleLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin text-stone-500" />
+              ) : (
+                <Chrome className="h-4 w-4 text-stone-500" />
+              )}
+              {googleLoading ? "Connecting…" : "Continue with Google"}
             </button>
 
-            <div className="relative mb-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-3 sm:px-4 bg-white text-gray-500 font-medium">
-                  <span className="hidden sm:inline">Or create account with email</span>
-                  <span className="sm:hidden">Or use email</span>
-                </span>
-              </div>
+            {/* Divider */}
+            <div className="my-5 flex items-center gap-3">
+              <div className="flex-1 h-px bg-stone-200" />
+              <span className="text-xs text-stone-400 font-medium">or register with email</span>
+              <div className="flex-1 h-px bg-stone-200" />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="space-y-4">
+
+              {/* Full name */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Full Name *
+                <label htmlFor="reg-name" className="block text-sm font-medium text-stone-700 mb-1.5">
+                  Full Name <span className="text-red-400">*</span>
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
-                  </div>
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                   <input
+                    id="reg-name"
                     type="text"
                     name="full_name"
                     required
+                    autoComplete="name"
                     disabled={loading || googleLoading}
-                    className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3.5 sm:py-4 bg-gray-50 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 placeholder-gray-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-base"
                     value={formData.full_name}
                     onChange={handleChange}
-                    placeholder="Enter your full name"
-                    autoComplete="name"
+                    placeholder="Your full name"
+                    className="pl-10 pr-4 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
 
+              {/* Email */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Email Address *
+                <label htmlFor="reg-email" className="block text-sm font-medium text-stone-700 mb-1.5">
+                  Email address <span className="text-red-400">*</span>
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none">
-                    <Mail className="h-5 w-5 text-gray-400" />
-                  </div>
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                   <input
+                    id="reg-email"
                     type="email"
                     name="email"
                     required
+                    autoComplete="email"
                     disabled={loading || googleLoading}
-                    className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3.5 sm:py-4 bg-gray-50 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 placeholder-gray-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-base"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="Enter your email"
-                    autoComplete="email"
+                    placeholder="you@university.edu"
+                    className="pl-10 pr-4 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
 
+              {/* Role */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Role *
+                <label htmlFor="reg-role" className="block text-sm font-medium text-stone-700 mb-1.5">
+                  I am a… <span className="text-red-400">*</span>
                 </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none z-10">
-                    <Shield className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <select
-                    name="role"
-                    disabled={loading || googleLoading}
-                    className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3.5 sm:py-4 bg-gray-50 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 transition-all duration-300 appearance-none disabled:opacity-50 disabled:cursor-not-allowed text-base"
-                    value={formData.role}
-                    onChange={handleChange}
-                  >
-                    <option value="student">🎓 Student</option>
-                    <option value="organizer">👨‍🏫 Organizer/Faculty</option>
-                  </select>
-                  <div className="absolute inset-y-0 right-0 pr-3 sm:pr-4 flex items-center pointer-events-none">
-                    {getRoleIcon(formData.role)}
-                  </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {ROLE_OPTS.map(({ value, label, Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setFormData((p) => ({ ...p, role: value }))}
+                      disabled={loading || googleLoading}
+                      className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium transition-colors ${
+                        formData.role === value
+                          ? "border-violet-600 bg-violet-50 text-violet-700"
+                          : "border-stone-300 bg-white text-stone-600 hover:border-stone-400 hover:bg-stone-50"
+                      } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                      <Icon className="h-4 w-4 flex-shrink-0" />
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
+              {/* Department */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                <label htmlFor="reg-dept" className="block text-sm font-medium text-stone-700 mb-1.5">
                   Department
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none z-10">
-                    <Building2 className="h-5 w-5 text-gray-400" />
-                  </div>
+                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none z-10" />
                   <select
+                    id="reg-dept"
                     name="department"
                     disabled={loading || googleLoading}
-                    className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3.5 sm:py-4 bg-gray-50 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 transition-all duration-300 appearance-none disabled:opacity-50 disabled:cursor-not-allowed text-base"
                     value={formData.department}
                     onChange={handleChange}
+                    className="pl-10 pr-4 py-2.5 appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <option value="">Select Department</option>
-                    {departments.map((dept) => (
-                      <option key={dept} value={dept}>
-                        {dept}
-                      </option>
+                    <option value="">Select department</option>
+                    {departments.map((d) => (
+                      <option key={d} value={d}>{d}</option>
                     ))}
                   </select>
                 </div>
               </div>
 
+              {/* Phone */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Phone Number
+                <label htmlFor="reg-phone" className="block text-sm font-medium text-stone-700 mb-1.5">
+                  Phone number
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none">
-                    <Phone className="h-5 w-5 text-gray-400" />
-                  </div>
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                   <input
+                    id="reg-phone"
                     type="tel"
                     name="phone"
+                    autoComplete="tel"
                     disabled={loading || googleLoading}
-                    className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3.5 sm:py-4 bg-gray-50 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 placeholder-gray-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-base"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="Enter your phone number"
-                    autoComplete="tel"
+                    placeholder="Optional"
+                    className="pl-10 pr-4 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Passwords — side by side */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Password *
+                  <label htmlFor="reg-pw" className="block text-sm font-medium text-stone-700 mb-1.5">
+                    Password <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none">
-                      <Lock className="h-5 w-5 text-gray-400" />
-                    </div>
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                     <input
+                      id="reg-pw"
                       type={showPassword ? "text" : "password"}
                       name="password"
                       required
+                      autoComplete="new-password"
                       disabled={loading || googleLoading}
-                      className="w-full pl-10 sm:pl-12 pr-12 py-3.5 sm:py-4 bg-gray-50 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 placeholder-gray-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-base"
                       value={formData.password}
                       onChange={handleChange}
-                      placeholder="Create password"
-                      autoComplete="new-password"
+                      placeholder="Min. 6 characters"
+                      className="pl-10 pr-10 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                     <button
                       type="button"
-                      disabled={loading || googleLoading}
-                      className="absolute inset-y-0 right-0 pr-3 sm:pr-4 flex items-center text-gray-400 hover:text-gray-600 transition-colors disabled:cursor-not-allowed w-12 justify-center"
-                      onClick={() => setShowPassword(!showPassword)}
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
                     >
-                      {showPassword ? (
-                        <EyeOff className="h-5 w-5" />
-                      ) : (
-                        <Eye className="h-5 w-5" />
-                      )}
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Confirm Password *
+                  <label htmlFor="reg-confirm-pw" className="block text-sm font-medium text-stone-700 mb-1.5">
+                    Confirm <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none">
-                      <Lock className="h-5 w-5 text-gray-400" />
-                    </div>
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                     <input
+                      id="reg-confirm-pw"
                       type={showConfirmPassword ? "text" : "password"}
                       name="confirmPassword"
                       required
+                      autoComplete="new-password"
                       disabled={loading || googleLoading}
-                      className="w-full pl-10 sm:pl-12 pr-12 py-3.5 sm:py-4 bg-gray-50 border border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 placeholder-gray-500 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-base"
                       value={formData.confirmPassword}
                       onChange={handleChange}
-                      placeholder="Confirm password"
-                      autoComplete="new-password"
+                      placeholder="Repeat password"
+                      className="pl-10 pr-10 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                     <button
                       type="button"
-                      disabled={loading || googleLoading}
-                      className="absolute inset-y-0 right-0 pr-3 sm:pr-4 flex items-center text-gray-400 hover:text-gray-600 transition-colors disabled:cursor-not-allowed w-12 justify-center"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                      aria-label={showConfirmPassword ? "Hide" : "Show"}
                     >
-                      {showConfirmPassword ? (
-                        <EyeOff className="h-5 w-5" />
-                      ) : (
-                        <Eye className="h-5 w-5" />
-                      )}
+                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                 </div>
               </div>
 
+              {/* Submit */}
               <button
                 type="submit"
                 disabled={loading || googleLoading}
-                className="group w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-bold py-3.5 sm:py-4 px-4 sm:px-6 rounded-xl sm:rounded-2xl transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 disabled:scale-100 disabled:cursor-not-allowed flex items-center justify-center relative overflow-hidden mt-6 text-base min-h-[48px] sm:min-h-[56px]"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-violet-700 hover:bg-violet-800 text-white font-semibold text-sm rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-2"
               >
-                {!loading && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+                {loading ? (
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Creating account…</>
+                ) : (
+                  <>Create Account <ArrowRight className="h-4 w-4" /></>
                 )}
-
-                <div className="relative flex items-center">
-                  {loading ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                      Creating account...
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="h-5 w-5 mr-2 group-hover:translate-x-1 transition-transform" />
-                      Create Account
-                      <Sparkles className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </>
-                  )}
-                </div>
               </button>
-
-              <div className="text-xs sm:text-sm text-gray-500 text-center mt-4">
-                * Required fields
-              </div>
             </form>
 
-            <div className="mt-6 sm:mt-8 text-center">
-              <p className="text-gray-600 mb-2 text-sm sm:text-base">Already have an account?</p>
+            {/* Footer */}
+            <p className="mt-6 text-center text-sm text-stone-500">
+              Already have an account?{" "}
               <Link
                 to="/login"
-                className="inline-flex items-center text-indigo-600 font-semibold hover:text-indigo-500 transition-colors group py-2 px-1 text-sm sm:text-base"
+                className="font-semibold text-violet-700 hover:text-violet-700 transition-colors"
               >
-                <User className="h-4 w-4 mr-1 sm:mr-2 group-hover:scale-110 transition-transform" />
-                Sign In
-                <ArrowRight className="h-4 w-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                Sign in
               </Link>
-            </div>
-
-            <div className="mt-5 sm:mt-6 pt-5 sm:pt-6 border-t border-gray-200">
-              <div className="flex items-center justify-center text-gray-500 text-xs sm:text-sm">
-                <Sparkles className="h-4 w-4 mr-2 flex-shrink-0" />
-                <span className="text-center">Secure registration powered by Supabase</span>
-              </div>
-            </div>
+            </p>
           </div>
         </div>
       </div>
@@ -520,3 +462,10 @@ function Register() {
 }
 
 export default Register;
+
+
+
+
+
+
+

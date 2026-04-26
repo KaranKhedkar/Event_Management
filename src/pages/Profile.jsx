@@ -1,23 +1,10 @@
 import { useState, useEffect } from "react";
 import { 
-  ArrowLeft, 
-  User, 
-  Mail, 
-  Phone, 
-  Building, 
-  Shield, 
-  Key, 
-  Trash2, 
-  Save, 
-  Edit, 
-  Eye, 
-  EyeOff,
-  AlertTriangle,
-  CheckCircle,
-  X
+  ArrowLeft, User, Mail, Phone, Building, Shield, Key, 
+  Trash2, Save, Edit, Eye, EyeOff, AlertTriangle, CheckCircle, X, Loader2
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "../supabase"; 
 
 const ProfilePage = () => {
@@ -31,25 +18,9 @@ const ProfilePage = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
-  const [personalInfo, setPersonalInfo] = useState({
-    full_name: '',
-    email: '',
-    phone: '',
-    department: '',
-    role: 'student'
-  });
-
-  const [passwordForm, setPasswordForm] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
-
-  const [deleteForm, setDeleteForm] = useState({
-    confirmText: '',
-    password: ''
-  });
-
+  const [personalInfo, setPersonalInfo] = useState({ full_name: '', email: '', phone: '', department: '', role: 'student' });
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [deleteForm, setDeleteForm] = useState({ confirmText: '', password: '' });
 
   useEffect(() => {
     if (profile && user) {
@@ -63,103 +34,49 @@ const ProfilePage = () => {
     }
   }, [profile, user]);
 
-
   const handlePersonalInfoSubmit = async () => {
     setLoading(true);
-    
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          full_name: personalInfo.full_name,
-          phone: personalInfo.phone,
-          department: personalInfo.department
-        })
-        .eq('id', user.id);
-
+      const { error } = await supabase.from('profiles').update({ full_name: personalInfo.full_name, phone: personalInfo.phone, department: personalInfo.department }).eq('id', user.id);
       if (error) throw error;
-
-
-      if (updateProfile) {
-        updateProfile(personalInfo);
-      }
-      
+      if (updateProfile) updateProfile(personalInfo);
       setMessage({ type: 'success', text: 'Profile updated successfully!' });
       setIsEditing(false);
-      
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     } catch (error) {
-      console.error('Profile update error:', error);
       setMessage({ type: 'error', text: 'Failed to update profile. Please try again.' });
     } finally {
       setLoading(false);
     }
   };
 
-
   const handlePasswordSubmit = async () => {
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setMessage({ type: 'error', text: 'New passwords do not match!' });
-      return;
-    }
-    
-    if (passwordForm.newPassword.length < 6) {
-      setMessage({ type: 'error', text: 'Password must be at least 6 characters long!' });
-      return;
-    }
-
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) return setMessage({ type: 'error', text: 'New passwords do not match!' });
+    if (passwordForm.newPassword.length < 6) return setMessage({ type: 'error', text: 'Password must be at least 6 characters long!' });
     setLoading(true);
-    
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: passwordForm.newPassword
-      });
-
+      const { error } = await supabase.auth.updateUser({ password: passwordForm.newPassword });
       if (error) throw error;
-      
       setMessage({ type: 'success', text: 'Password changed successfully!' });
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     } catch (error) {
-      console.error('Password update error:', error);
       setMessage({ type: 'error', text: 'Failed to change password. Please try again.' });
     } finally {
       setLoading(false);
     }
   };
 
-
   const handleDeleteAccount = async () => {
-    if (deleteForm.confirmText !== 'DELETE MY ACCOUNT') {
-      setMessage({ type: 'error', text: 'Please type "DELETE MY ACCOUNT" to confirm.' });
-      return;
-    }
-
-    if (!deleteForm.password) {
-      setMessage({ type: 'error', text: 'Please enter your password to confirm.' });
-      return;
-    }
-
+    if (deleteForm.confirmText !== 'DELETE MY ACCOUNT') return setMessage({ type: 'error', text: 'Please type "DELETE MY ACCOUNT" to confirm.' });
+    if (!deleteForm.password) return setMessage({ type: 'error', text: 'Please enter your password to confirm.' });
     setLoading(true);
-    
     try {
-
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .delete()
-        .eq('id', user.id);
-
+      const { error: profileError } = await supabase.from('profiles').delete().eq('id', user.id);
       if (profileError) throw profileError;
-
       setMessage({ type: 'success', text: 'Account deletion initiated. You will be logged out shortly.' });
-      
-      setTimeout(() => {
-        supabase.auth.signOut();
-        navigate('/');
-      }, 2000);
+      setTimeout(() => { supabase.auth.signOut(); navigate('/'); }, 2000);
     } catch (error) {
-      console.error('Account deletion error:', error);
       setMessage({ type: 'error', text: 'Failed to delete account. Please try again.' });
     } finally {
       setLoading(false);
@@ -168,12 +85,9 @@ const ProfilePage = () => {
 
   const getRoleBadgeColor = (role) => {
     switch (role) {
-      case 'admin':
-        return 'bg-red-100 text-red-800 border-red-200';
-      case 'organizer':
-        return 'bg-purple-100 text-purple-800 border-purple-200';
-      default:
-        return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+      case 'admin': return 'bg-red-100 text-red-700';
+      case 'organizer': return 'bg-amber-100 text-amber-700';
+      default: return 'bg-sky-100 text-sky-700';
     }
   };
 
@@ -183,210 +97,125 @@ const ProfilePage = () => {
     { id: 'danger', name: 'Danger Zone', icon: AlertTriangle }
   ];
 
-  if (!profile || !user) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-500 border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading profile...</p>
-        </div>
-      </div>
-    );
-  }
+  if (!profile || !user) return <div className="min-h-screen bg-stone-50 flex items-center justify-center"><Loader2 className="h-7 w-7 text-violet-700 animate-spin" /></div>;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-
-      <div className="bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-800 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
-            <button 
-              onClick={() => navigate('/')}
-              className="flex items-center bg-white/10 backdrop-blur-sm hover:bg-white/20 px-4 py-2 rounded-xl transition-all duration-300 border border-white/20"
-            >
-              <ArrowLeft className="h-5 w-5 mr-2" />
-              Home
-            </button>
-            
-            <div className="text-center">
-              <h1 className="text-3xl font-bold">Profile Settings</h1>
-              <p className="text-purple-200 mt-1">Manage your account preferences</p>
-            </div>
-            
-            <div className="w-32"></div>
-          </div>
+    <div className="min-h-screen bg-stone-50">
+      {/* Header */}
+      <div className="bg-white border-b border-stone-200">
+        <div className="max-w-5xl mx-auto px-6 lg:px-8 py-4 flex items-center gap-3">
+          <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-stone-500 hover:text-stone-900 font-medium transition-colors">
+            <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
+          </Link>
+          <span className="text-stone-300">/</span>
+          <h1 className="text-sm font-semibold text-stone-900">Profile Settings</h1>
         </div>
       </div>
 
-
+      {/* Messages */}
       {message.text && (
-        <div className={`fixed top-6 right-6 z-50 px-6 py-4 rounded-xl shadow-lg border ${
-          message.type === 'success' 
-            ? 'bg-green-50 text-green-800 border-green-200' 
-            : 'bg-red-50 text-red-800 border-red-200'
-        } flex items-center animate-in slide-in-from-right duration-300`}>
-          {message.type === 'success' ? (
-            <CheckCircle className="h-5 w-5 mr-2" />
-          ) : (
-            <AlertTriangle className="h-5 w-5 mr-2" />
-          )}
-          {message.text}
-          <button 
-            onClick={() => setMessage({ type: '', text: '' })}
-            className="ml-3 hover:bg-black/5 rounded p-1"
-          >
-            <X className="h-4 w-4" />
-          </button>
+        <div className="max-w-5xl mx-auto px-6 lg:px-8 mt-4">
+          <div className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${message.type === 'success' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+            {message.type === 'success' ? <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" /> : <AlertTriangle className="h-4 w-4 text-red-500 flex-shrink-0" />}
+            <span className={`text-sm flex-1 ${message.type === 'success' ? 'text-green-700' : 'text-red-600'}`}>{message.text}</span>
+            <button onClick={() => setMessage({ type: '', text: '' })} className={message.type === 'success' ? 'text-green-500' : 'text-red-400'}>✕</button>
+          </div>
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid lg:grid-cols-4 gap-8">
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-3xl shadow-lg p-6 border border-gray-100">
- 
-              <div className="text-center mb-8">
-                <div className="relative inline-block">
-                  <div className="w-24 h-24 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-lg">
-                    {personalInfo.full_name?.charAt(0)?.toUpperCase() || 'U'}
-                  </div>
-                  <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
-                    <User className="h-4 w-4 text-white" />
-                  </div>
-                </div>
-                <h2 className="text-xl font-bold text-gray-900 mt-4">
-                  {personalInfo.full_name || 'Your Name'}
-                </h2>
-                <p className="text-gray-600 text-sm">{personalInfo.email}</p>
-                <div className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-medium border ${getRoleBadgeColor(personalInfo.role)}`}>
-                  <Shield className="h-3 w-3 inline mr-1" />
-                  {personalInfo.role?.toUpperCase()}
+      <div className="max-w-5xl mx-auto px-6 lg:px-8 py-8">
+        <div className="grid lg:grid-cols-4 gap-8 items-start">
+          
+          {/* Left Sidebar */}
+          <div className="lg:col-span-1 space-y-6">
+            <div className="bg-white border border-stone-200 rounded-xl p-6 text-center">
+              <div className="w-20 h-20 bg-violet-100 rounded-full flex items-center justify-center text-violet-700 text-2xl font-bold mx-auto mb-4 relative">
+                {personalInfo.full_name?.charAt(0)?.toUpperCase() || 'U'}
+                <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-white rounded-full border border-stone-200 flex items-center justify-center">
+                  <User className="h-3.5 w-3.5 text-stone-400" />
                 </div>
               </div>
-
-              <nav className="space-y-2">
-                {tabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`w-full flex items-center px-4 py-3 rounded-xl font-medium transition-all duration-300 ${
-                      activeTab === tab.id
-                        ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                    }`}
-                  >
-                    <tab.icon className="h-5 w-5 mr-3" />
-                    {tab.name}
-                  </button>
-                ))}
-              </nav>
+              <h2 className="text-base font-bold text-stone-900 truncate">{personalInfo.full_name || 'Your Name'}</h2>
+              <p className="text-xs text-stone-400 truncate mt-0.5 mb-3">{personalInfo.email}</p>
+              <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${getRoleBadgeColor(personalInfo.role)}`}>
+                <Shield className="h-3.5 w-3.5" />
+                <span className="capitalize">{personalInfo.role}</span>
+              </div>
             </div>
+
+            <nav className="space-y-1">
+              {tabs.map((tab) => (
+                <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition-colors ${
+                    activeTab === tab.id ? 'bg-violet-50 text-violet-700' : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+                  }`}>
+                  <tab.icon className="h-4 w-4" /> {tab.name}
+                </button>
+              ))}
+            </nav>
           </div>
 
+          {/* Right Content */}
           <div className="lg:col-span-3">
-            <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden">
+            <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
               
-   
+              {/* Personal Info Tab */}
               {activeTab === 'personal' && (
-                <div className="p-8">
-                  <div className="flex items-center justify-between mb-8">
+                <div className="p-6 sm:p-8">
+                  <div className="flex items-start justify-between mb-8">
                     <div>
-                      <h3 className="text-2xl font-bold text-gray-900">Personal Information</h3>
-                      <p className="text-gray-600 mt-1">Update your personal details and information</p>
+                      <h3 className="text-base font-bold text-stone-900">Personal Information</h3>
+                      <p className="text-sm text-stone-400 mt-0.5">Update your personal details.</p>
                     </div>
-                    <button
-                      onClick={() => setIsEditing(!isEditing)}
-                      className={`px-4 py-2 rounded-xl font-medium transition-all duration-300 flex items-center ${
-                        isEditing 
-                          ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' 
-                          : 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg hover:shadow-xl'
-                      }`}
-                    >
-                      <Edit className="h-4 w-4 mr-2" />
-                      {isEditing ? 'Cancel' : 'Edit'}
+                    <button onClick={() => setIsEditing(!isEditing)}
+                      className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
+                        isEditing ? 'bg-stone-100 text-stone-600' : 'bg-violet-50 text-violet-700 hover:bg-violet-100'
+                      }`}>
+                      {isEditing ? <><X className="h-4 w-4" /> Cancel</> : <><Edit className="h-4 w-4" /> Edit</>}
                     </button>
                   </div>
 
-                  <div className="space-y-6">
-                    <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-5">
+                    <div className="grid sm:grid-cols-2 gap-5">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Full Name
-                        </label>
+                        <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wide mb-1.5">Full Name</label>
                         <div className="relative">
-                          <User className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                          <input
-                            type="text"
-                            value={personalInfo.full_name}
-                            onChange={(e) => setPersonalInfo({...personalInfo, full_name: e.target.value})}
-                            disabled={!isEditing}
-                            className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500 transition-all duration-200"
-                            placeholder="Enter your full name"
-                          />
+                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                          <input type="text" value={personalInfo.full_name} onChange={(e) => setPersonalInfo({...personalInfo, full_name: e.target.value})} disabled={!isEditing}
+                            className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-stone-200 rounded-lg bg-stone-50 focus:outline-none focus:ring-2 focus:ring-violet-700/20 focus:border-violet-700 focus:bg-white transition-colors disabled:opacity-60" />
                         </div>
                       </div>
-
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Email Address
-                        </label>
+                        <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wide mb-1.5">Email Address</label>
                         <div className="relative">
-                          <Mail className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                          <input
-                            type="email"
-                            value={personalInfo.email}
-                            disabled={true}
-                            className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-500"
-                            placeholder="Enter your email"
-                          />
+                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                          <input type="email" value={personalInfo.email} disabled className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-stone-200 rounded-lg bg-stone-100 text-stone-500 cursor-not-allowed" />
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
+                        <p className="text-[10px] text-stone-400 mt-1">Email cannot be changed.</p>
                       </div>
-
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Phone Number
-                        </label>
+                        <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wide mb-1.5">Phone Number</label>
                         <div className="relative">
-                          <Phone className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                          <input
-                            type="tel"
-                            value={personalInfo.phone}
-                            onChange={(e) => setPersonalInfo({...personalInfo, phone: e.target.value})}
-                            disabled={!isEditing}
-                            className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500 transition-all duration-200"
-                            placeholder="Enter your phone number"
-                          />
+                          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                          <input type="tel" value={personalInfo.phone} onChange={(e) => setPersonalInfo({...personalInfo, phone: e.target.value})} disabled={!isEditing}
+                            className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-stone-200 rounded-lg bg-stone-50 focus:outline-none focus:ring-2 focus:ring-violet-700/20 focus:border-violet-700 focus:bg-white transition-colors disabled:opacity-60" />
                         </div>
                       </div>
-
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Department
-                        </label>
+                        <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wide mb-1.5">Department</label>
                         <div className="relative">
-                          <Building className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                          <input
-                            type="text"
-                            value={personalInfo.department}
-                            onChange={(e) => setPersonalInfo({...personalInfo, department: e.target.value})}
-                            disabled={!isEditing}
-                            className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500 transition-all duration-200"
-                            placeholder="Enter your department"
-                          />
+                          <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                          <input type="text" value={personalInfo.department} onChange={(e) => setPersonalInfo({...personalInfo, department: e.target.value})} disabled={!isEditing}
+                            className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-stone-200 rounded-lg bg-stone-50 focus:outline-none focus:ring-2 focus:ring-violet-700/20 focus:border-violet-700 focus:bg-white transition-colors disabled:opacity-60" />
                         </div>
                       </div>
                     </div>
 
                     {isEditing && (
-                      <div className="flex justify-end pt-4">
-                        <button
-                          onClick={handlePersonalInfoSubmit}
-                          disabled={loading}
-                          className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 flex items-center"
-                        >
-                          <Save className="h-5 w-5 mr-2" />
-                          {loading ? 'Saving...' : 'Save Changes'}
+                      <div className="flex justify-end pt-4 border-t border-stone-100">
+                        <button onClick={handlePersonalInfoSubmit} disabled={loading}
+                          className="flex items-center gap-1.5 bg-violet-700 hover:bg-violet-800 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50">
+                          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Changes
                         </button>
                       </div>
                     )}
@@ -394,116 +223,61 @@ const ProfilePage = () => {
                 </div>
               )}
 
-
+              {/* Password Tab */}
               {activeTab === 'password' && (
-                <div className="p-8">
+                <div className="p-6 sm:p-8">
                   <div className="mb-8">
-                    <h3 className="text-2xl font-bold text-gray-900">Change Password</h3>
-                    <p className="text-gray-600 mt-1">Update your password to keep your account secure</p>
+                    <h3 className="text-base font-bold text-stone-900">Change Password</h3>
+                    <p className="text-sm text-stone-400 mt-0.5">Keep your account secure.</p>
                   </div>
-
-                  <div className="space-y-6 max-w-md">
+                  <div className="space-y-5 max-w-sm">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Current Password
-                      </label>
+                      <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wide mb-1.5">New Password</label>
                       <div className="relative">
-                        <Key className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                        <input
-                          type="password"
-                          value={passwordForm.currentPassword}
-                          onChange={(e) => setPasswordForm({...passwordForm, currentPassword: e.target.value})}
-                          className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                          placeholder="Enter current password"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        New Password
-                      </label>
-                      <div className="relative">
-                        <Key className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          value={passwordForm.newPassword}
-                          onChange={(e) => setPasswordForm({...passwordForm, newPassword: e.target.value})}
-                          className="w-full pl-11 pr-12 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                          placeholder="Enter new password"
-                          required
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
-                        >
-                          {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                        <input type={showPassword ? "text" : "password"} value={passwordForm.newPassword} onChange={(e) => setPasswordForm({...passwordForm, newPassword: e.target.value})} placeholder="Min 6 characters"
+                          className="w-full pl-9 pr-10 py-2.5 text-sm border border-stone-200 rounded-lg bg-stone-50 focus:outline-none focus:ring-2 focus:ring-violet-700/20 focus:border-violet-700 focus:bg-white transition-colors" />
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600">
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
                     </div>
-
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Confirm New Password
-                      </label>
+                      <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wide mb-1.5">Confirm New Password</label>
                       <div className="relative">
-                        <Key className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                        <input
-                          type={showConfirmPassword ? "text" : "password"}
-                          value={passwordForm.confirmPassword}
-                          onChange={(e) => setPasswordForm({...passwordForm, confirmPassword: e.target.value})}
-                          className="w-full pl-11 pr-12 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                          placeholder="Confirm new password"
-                          required
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
-                        >
-                          {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                        <input type={showConfirmPassword ? "text" : "password"} value={passwordForm.confirmPassword} onChange={(e) => setPasswordForm({...passwordForm, confirmPassword: e.target.value})} placeholder="Repeat password"
+                          className="w-full pl-9 pr-10 py-2.5 text-sm border border-stone-200 rounded-lg bg-stone-50 focus:outline-none focus:ring-2 focus:ring-violet-700/20 focus:border-violet-700 focus:bg-white transition-colors" />
+                        <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600">
+                          {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
                     </div>
-
-                    <button
-                      onClick={handlePasswordSubmit}
-                      disabled={loading}
-                      className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 flex items-center justify-center"
-                    >
-                      <Key className="h-5 w-5 mr-2" />
-                      {loading ? 'Updating...' : 'Update Password'}
+                    <button onClick={handlePasswordSubmit} disabled={loading}
+                      className="flex items-center justify-center gap-1.5 w-full bg-violet-700 hover:bg-violet-800 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50">
+                      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />} Update Password
                     </button>
                   </div>
                 </div>
               )}
 
-
+              {/* Danger Zone Tab */}
               {activeTab === 'danger' && (
-                <div className="p-8">
-                  <div className="mb-8">
-                    <h3 className="text-2xl font-bold text-red-600 flex items-center">
-                      <AlertTriangle className="h-6 w-6 mr-2" />
-                      Danger Zone
+                <div className="p-6 sm:p-8">
+                  <div className="mb-6">
+                    <h3 className="text-base font-bold text-red-600 flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5" /> Danger Zone
                     </h3>
-                    <p className="text-gray-600 mt-1">Irreversible and destructive actions</p>
+                    <p className="text-sm text-stone-500 mt-1">Irreversible and destructive actions.</p>
                   </div>
-
-                  <div className="bg-red-50 border border-red-200 rounded-xl p-6">
-                    <h4 className="text-lg font-semibold text-red-800 mb-4">Delete Account</h4>
-                    <p className="text-red-700 mb-6">
-                      Once you delete your account, there is no going back. This action cannot be undone.
-                      All your data, including events, registrations, and discussions will be permanently deleted.
+                  <div className="bg-red-50 border border-red-200 rounded-xl p-5">
+                    <h4 className="text-sm font-bold text-red-800 mb-2">Delete Account</h4>
+                    <p className="text-xs text-red-700 mb-5 leading-relaxed max-w-xl">
+                      Once you delete your account, there is no going back. This action cannot be undone. All your data, including events, registrations, and discussions will be permanently deleted.
                     </p>
-
-                    <button
-                      onClick={() => setShowDeleteModal(true)}
-                      className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl flex items-center"
-                    >
-                      <Trash2 className="h-5 w-5 mr-2" />
-                      Delete My Account
+                    <button onClick={() => setShowDeleteModal(true)}
+                      className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+                      <Trash2 className="h-4 w-4" /> Delete My Account
                     </button>
                   </div>
                 </div>
@@ -513,59 +287,32 @@ const ProfilePage = () => {
         </div>
       </div>
 
-
+      {/* Delete Confirmation Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-6 max-w-sm w-full">
             <div className="text-center mb-6">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <AlertTriangle className="h-8 w-8 text-red-600" />
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <AlertTriangle className="h-6 w-6 text-red-600" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">Delete Account?</h3>
-              <p className="text-gray-600">This action cannot be undone. All your data will be permanently deleted.</p>
+              <h3 className="text-base font-bold text-stone-900">Delete Account?</h3>
+              <p className="text-sm text-stone-500 mt-1">This action cannot be undone. All your data will be permanently deleted.</p>
             </div>
-
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Type "DELETE MY ACCOUNT" to confirm
-                </label>
-                <input
-                  type="text"
-                  value={deleteForm.confirmText}
-                  onChange={(e) => setDeleteForm({...deleteForm, confirmText: e.target.value})}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                  placeholder="DELETE MY ACCOUNT"
-                />
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wide mb-1.5">Type "DELETE MY ACCOUNT"</label>
+                <input type="text" value={deleteForm.confirmText} onChange={(e) => setDeleteForm({...deleteForm, confirmText: e.target.value})} placeholder="DELETE MY ACCOUNT"
+                  className="w-full px-3.5 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
               </div>
-
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Enter your password
-                </label>
-                <input
-                  type="password"
-                  value={deleteForm.password}
-                  onChange={(e) => setDeleteForm({...deleteForm, password: e.target.value})}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                  placeholder="Enter your password"
-                />
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wide mb-1.5">Enter Password</label>
+                <input type="password" value={deleteForm.password} onChange={(e) => setDeleteForm({...deleteForm, password: e.target.value})} placeholder="Confirm with password"
+                  className="w-full px-3.5 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500" />
               </div>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  onClick={() => setShowDeleteModal(false)}
-                  className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-3 rounded-xl font-semibold transition-all duration-300"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleDeleteAccount}
-                  disabled={loading}
-                  className="flex-1 bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-xl font-semibold transition-all duration-300 disabled:opacity-50 flex items-center justify-center"
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  {loading ? 'Deleting...' : 'Delete'}
+              <div className="flex gap-3 pt-2">
+                <button onClick={() => setShowDeleteModal(false)} className="flex-1 px-4 py-2 text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors">Cancel</button>
+                <button onClick={handleDeleteAccount} disabled={loading} className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50">
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete
                 </button>
               </div>
             </div>
